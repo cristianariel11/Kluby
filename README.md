@@ -29,6 +29,26 @@ La API queda en `http://localhost:4000` y la web en `http://localhost:3000`.
 
 Con la opción A los datos quedan en `.pgdata/`. La base sigue corriendo hasta que la apagues con `npm run db:local:stop` o reinicies la PC; después de reiniciar, volvé a correr `npm run db:local`. Las dos opciones usan el puerto 5432, así que no las levantes juntas.
 
+## Deploy en Vercel
+
+El repo se publica como dos proyectos de Vercel conectados al mismo GitHub, más una base Neon (Postgres) que se agrega desde Vercel.
+
+| Proyecto | Root Directory | Variables |
+| --- | --- | --- |
+| `kluby-api` | `apps/api` | `DATABASE_URL` y `DATABASE_URL_UNPOOLED` (las carga Neon), `JWT_SECRET`, `WEB_ORIGIN` |
+| `kluby` (web) | `apps/web` | `NEXT_PUBLIC_API_URL` = URL de `kluby-api` |
+
+- La API corre como función serverless desde `apps/api/api/index.ts`; `vercel.json` manda todas las rutas ahí.
+- Cada deploy de la API aplica las migraciones pendientes (`vercel-build`).
+- `WEB_ORIGIN` acepta varias URLs separadas por coma y comodines para los previews, por ejemplo `https://kluby.vercel.app,https://kluby-*-tuusuario.vercel.app`.
+- Las variables `NEXT_PUBLIC_*` se fijan al compilar la web: si cambia la URL de la API, hay que volver a desplegar la web.
+
+Para cargar los datos de prueba en la base de producción, desde `apps/api` y con la URL directa de Neon:
+
+```powershell
+$env:DATABASE_URL="<DATABASE_URL_UNPOOLED de Neon>"; npx tsx prisma/seed.ts
+```
+
 ## Cuentas de prueba
 
 - Dueño: `dueno@kluby.test` / `kluby123`

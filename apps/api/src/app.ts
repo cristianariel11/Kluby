@@ -9,11 +9,18 @@ import { reservationsRouter } from "./routes/reservations";
 
 export function createApp() {
   const app = express();
-  app.use(
-    cors({
-      origin: process.env.WEB_ORIGIN ?? "http://localhost:3000",
-    }),
-  );
+  // WEB_ORIGIN acepta varias URLs separadas por coma.
+  // Un origen con "*" (por ejemplo https://kluby-*.vercel.app) cubre los deploys de preview.
+  const origins = (process.env.WEB_ORIGIN ?? "http://localhost:3000")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean)
+    .map((origin) =>
+      origin.includes("*")
+        ? new RegExp(`^${origin.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, "[a-z0-9-]+")}$`)
+        : origin,
+    );
+  app.use(cors({ origin: origins }));
   app.use(express.json());
 
   app.get("/api/health", (_req, res) => {
