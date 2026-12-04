@@ -1,0 +1,27 @@
+{
+  "name": "kluby",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:api": "npm run dev -w apps/api",
+    "dev:web": "npm run dev -w apps/web",
+    "db:up": "docker compose up -d",
+    "db:local": "node scripts/db-local.mjs start",
+    "db:local:stop": "node scripts/db-local.mjs stop",
+    "db:migrate": "npm run prisma:deploy -w apps/api",
+    "db:seed": "npm run prisma:seed -w apps/api",
+    "db:setup": "npm run db:migrate && npm run db:seed"
+  },
+  "allowScripts": {
+    "@prisma/client@6.19.3": true,
+    "@prisma/engines@6.19.3": true,
+    "esbuild@0.28.2": true,
+    "prisma@6.19.3": true
+  },
+  "devDependencies": {
+    "embedded-postgres": "^19.0.0-beta.20",
+    "pg": "^8.23.1"
+  }
+}

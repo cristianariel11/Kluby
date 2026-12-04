@@ -1,0 +1,118 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CLIENT
+  OWNER
+}
+
+enum EventStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum TableStatus {
+  AVAILABLE
+  HELD
+  RESERVED
+}
+
+enum ReservationStatus {
+  PENDING_PAYMENT
+  CONFIRMED
+  CANCELLED
+  USED
+}
+
+enum PaymentStatus {
+  APPROVED
+  REJECTED
+}
+
+model User {
+  id           String        @id @default(cuid())
+  email        String        @unique
+  passwordHash String
+  name         String
+  phone        String?
+  role         Role
+  createdAt    DateTime      @default(now())
+  clubs        Club[]
+  reservations Reservation[]
+}
+
+model Club {
+  id          String   @id @default(cuid())
+  ownerId     String
+  owner       User     @relation(fields: [ownerId], references: [id])
+  name        String
+  slug        String   @unique
+  city        String
+  address     String
+  description String
+  createdAt   DateTime @default(now())
+  events      Event[]
+
+  @@index([ownerId])
+}
+
+model Event {
+  id        String      @id @default(cuid())
+  clubId    String
+  club      Club        @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  name      String
+  date      String
+  startTime String
+  status    EventStatus @default(DRAFT)
+  createdAt DateTime    @default(now())
+  tables    Table[]
+
+  @@index([clubId, status])
+}
+
+model Table {
+  id           String        @id @default(cuid())
+  eventId      String
+  event        Event         @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  name         String
+  capacity     Int
+  price        Int
+  zone         String
+  status       TableStatus   @default(AVAILABLE)
+  reservations Reservation[]
+
+  @@index([eventId])
+}
+
+model Reservation {
+  id        String            @id @default(cuid())
+  userId    String
+  user      User              @relation(fields: [userId], references: [id])
+  tableId   String
+  table     Table             @relation(fields: [tableId], references: [id])
+  guests    Int
+  status    ReservationStatus @default(PENDING_PAYMENT)
+  qrToken   String?           @unique
+  usedAt    DateTime?
+  createdAt DateTime          @default(now())
+  payment   Payment?
+
+  @@index([userId])
+  @@index([tableId])
+}
+
+model Payment {
+  id            String        @id @default(cuid())
+  reservationId String        @unique
+  reservation   Reservation   @relation(fields: [reservationId], references: [id])
+  amount        Int
+  status        PaymentStatus
+  method        String        @default("SIMULATED")
+  createdAt     DateTime      @default(now())
+}

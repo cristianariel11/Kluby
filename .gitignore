@@ -1,0 +1,10 @@
+node_modules
+dist
+.next
+.env
+.env.local
+*.log
+*.tsbuildinfo
+.pgdata
+.pgdata.log
+.DS_Store

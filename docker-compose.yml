@@ -1,0 +1,14 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: kluby
+      POSTGRES_PASSWORD: kluby
+      POSTGRES_DB: kluby
+    ports:
+      - "5432:5432"
+    volumes:
+      - kluby_pg:/var/lib/postgresql/data
+
+volumes:
+  kluby_pg:
