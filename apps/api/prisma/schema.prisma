@@ -4,9 +4,11 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  url       = env("DATABASE_URL")
-  // Conexión directa para migraciones (en Neon, DATABASE_URL es la conexión con pool).
-  directUrl = env("DATABASE_URL_UNPOOLED")
+  // Nombres que carga la integración de Supabase en Vercel.
+  // POSTGRES_PRISMA_URL: conexión con pool (la usa la app).
+  // POSTGRES_URL_NON_POOLING: conexión directa (la usan las migraciones).
+  url       = env("POSTGRES_PRISMA_URL")
+  directUrl = env("POSTGRES_URL_NON_POOLING")
 }
 
 enum Role {

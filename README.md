@@ -31,11 +31,11 @@ Con la opción A los datos quedan en `.pgdata/`. La base sigue corriendo hasta q
 
 ## Deploy en Vercel
 
-El repo se publica como dos proyectos de Vercel conectados al mismo GitHub, más una base Neon (Postgres) que se agrega desde Vercel.
+El repo se publica como dos proyectos de Vercel conectados al mismo GitHub, más una base Supabase (Postgres) que se agrega desde Vercel (Storage → Supabase).
 
 | Proyecto | Root Directory | Variables |
 | --- | --- | --- |
-| `kluby-api` | `apps/api` | `DATABASE_URL` y `DATABASE_URL_UNPOOLED` (las carga Neon), `JWT_SECRET`, `WEB_ORIGIN` |
+| `kluby-api` | `apps/api` | `POSTGRES_PRISMA_URL` y `POSTGRES_URL_NON_POOLING` (las carga Supabase), `JWT_SECRET`, `WEB_ORIGIN` |
 | `kluby` (web) | `apps/web` | `NEXT_PUBLIC_API_URL` = URL de `kluby-api` |
 
 - La API corre como función serverless desde `apps/api/api/index.ts`; `vercel.json` manda todas las rutas ahí.
@@ -43,10 +43,10 @@ El repo se publica como dos proyectos de Vercel conectados al mismo GitHub, más
 - `WEB_ORIGIN` acepta varias URLs separadas por coma y comodines para los previews, por ejemplo `https://kluby.vercel.app,https://kluby-*-tuusuario.vercel.app`.
 - Las variables `NEXT_PUBLIC_*` se fijan al compilar la web: si cambia la URL de la API, hay que volver a desplegar la web.
 
-Para cargar los datos de prueba en la base de producción, desde `apps/api` y con la URL directa de Neon:
+Para cargar los datos de prueba en la base de producción, desde `apps/api` y con la URL directa de Supabase (la variable `POSTGRES_URL_NON_POOLING` del proyecto en Vercel):
 
 ```powershell
-$env:DATABASE_URL="<DATABASE_URL_UNPOOLED de Neon>"; npx tsx prisma/seed.ts
+$env:POSTGRES_PRISMA_URL="<POSTGRES_URL_NON_POOLING>"; npx tsx prisma/seed.ts
 ```
 
 ## Cuentas de prueba
