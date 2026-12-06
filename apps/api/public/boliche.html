@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#08070d" />
+    <title>Boliche · Kluby</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%238b5cf6'/%3E%3Ctext x='16' y='22' font-size='17' text-anchor='middle' fill='white' font-family='Arial' font-weight='900'%3EK%3C/text%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="css/kluby.css" />
+    <script src="js/kluby-offline.js" defer></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container">
+        <a class="brand" href="index.html"><span class="brand-mark">K</span>Kluby</a>
+        <nav class="site-nav" aria-label="Principal">
+          <a href="explorar.html">Explorar</a>
+          <a href="index.html#planes">Para boliches</a>
+        </nav>
+        <div data-session-slot></div>
+      </div>
+    </header>
+
+    <main class="container" style="padding: 24px 16px 60px">
+      <a href="explorar.html" class="muted small">← Volver a explorar</a>
+      <div id="club" style="margin-top: 14px"><div class="card skeleton"></div></div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container row-between">
+        <span>© <span data-year></span> Kluby</span>
+        <a href="cancelacion.html">Política de cancelación</a>
+      </div>
+    </footer>
+
+    <script type="module">
+      import { api } from "./js/kluby-api.js";
+      import { emptyState, escapeHtml, formatARS, formatDay, ZONES } from "./js/kluby-ui.js";
+      import { bindFlyerLightbox, clubLogo, flyerThumb } from "./js/explore-view.js";
+      import { initSiteHeader } from "./js/site.js";
+
+      initSiteHeader();
+      const root = document.getElementById("club");
+      const id = new URLSearchParams(location.search).get("id");
+
+      async function render() {
+        if (!id) {
+          root.innerHTML = emptyState("Boliche no encontrado", "Elegí uno desde Explorar.", '<a class="btn btn-primary" href="explorar.html">Explorar</a>');
+          return;
+        }
+        try {
+          const [{ club }, open] = await Promise.all([
+            api.get(`/api/clubs/${id}`, { auth: false }),
+            api.get(`/api/reservations/open?clubId=${id}`, { auth: false }).catch(() => ({ openTables: [] })),
+          ]);
+          document.title = `${club.name} · Kluby`;
+          const tiers = (club.refundPolicy?.tiers ?? []).slice().sort((a, b) => b.minHoursBefore - a.minHoursBefore);
+          root.innerHTML = `
+            <section class="card card-glow">
+              <div class="row">
+                ${clubLogo(club)}
+                <div>
+                  <h1 style="font-size:clamp(1.6rem,5vw,2.4rem);margin:0">${escapeHtml(club.name)}</h1>
+                  <span class="muted">${escapeHtml(ZONES[club.zone] ?? club.zone)} · ${escapeHtml(club.address)}</span>
+                </div>
+                ${club.plan === "PREMIUM" ? '<span class="badge badge-gold" style="margin-left:auto">Premium</span>' : ""}
+              </div>
+              <p style="margin-top:14px">${escapeHtml(club.description)}</p>
+              <div class="row">
+                <span class="points-pill">⭐ 1 Kluby Point = ${formatARS(club.pointValue)}</span>
+                <span class="muted small">Contacto: ${escapeHtml(club.contact)}</span>
+              </div>
+            </section>
+
+            <section class="section">
+              <p class="section-title">Próximas noches</p>
+              <div class="grid grid-2" id="events">
+                ${
+                  club.events.length
+                    ? club.events
+                        .map(
+                          (e) => `
+                  <article class="card event-card">
+                    ${flyerThumb({ ...e, club })}
+                    <div>
+                      <span class="badge badge-violet">${escapeHtml(e.genre)}</span>
+                      <h3 style="margin-top:8px">${escapeHtml(e.name)}</h3>
+                      <div class="meta"><span>📅 ${escapeHtml(formatDay(e.date))} · ${escapeHtml(e.startTime)} a ${escapeHtml(e.endTime)}</span></div>
+                      <div class="row">
+                        ${e.flyerImageUrl ? `<button class="btn btn-ghost btn-sm" data-flyer="${escapeHtml(e.flyerImageUrl)}">Ver flyer</button>` : ""}
+                        <a class="btn btn-primary btn-sm" href="app.html#/reservar?club=${club.id}&event=${e.id}">Reservar mesa</a>
+                      </div>
+                    </div>
+                  </article>`,
+                        )
+                        .join("")
+                    : emptyState("Sin noches publicadas", "Volvé pronto: el boliche todavía no cargó fechas.")
+                }
+              </div>
+            </section>
+
+            ${
+              open.openTables.length
+                ? `<section class="section">
+                    <p class="section-title">Mesas Abiertas en ${escapeHtml(club.name)}</p>
+                    <div class="grid grid-2">${open.openTables
+                      .map(
+                        (o) => `<article class="card">
+                          <h3>${escapeHtml(o.event.name)}</h3>
+                          <div class="meta"><span>Mesa ${escapeHtml(o.table.label)}</span><span>${o.spotsLeft} lugares</span><span>Tu parte: <span class="price">${formatARS(o.shareAmount)}</span></span></div>
+                          <a class="btn btn-gold btn-sm" href="app.html#/mesas-abiertas">Postularme</a>
+                        </article>`,
+                      )
+                      .join("")}</div>
+                  </section>`
+                : ""
+            }
+
+            <section class="section card">
+              <h3>Política de cancelación</h3>
+              <ul class="muted">
+                ${tiers.map((t) => `<li>Con ${t.minHoursBefore} h o más de anticipación: reintegro del <strong>${t.refundPercent}%</strong> de lo pagado.</li>`).join("")}
+                <li>Con menos anticipación no hay reintegro.</li>
+              </ul>
+              <a href="cancelacion.html?club=${club.id}">Ver política completa →</a>
+            </section>`;
+          bindFlyerLightbox(root);
+        } catch (error) {
+          root.innerHTML = emptyState("No encontramos este boliche", error.message, '<a class="btn btn-primary" href="explorar.html">Explorar</a>');
+        }
+      }
+      render();
+    </script>
+  </body>
+</html>

@@ -1,10 +1,249 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es-AR">
   <head>
     <meta charset="utf-8" />
-    <title>Kluby API</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#08070d" />
+    <meta name="description" content="Kluby: reservá tu mesa VIP en los mejores boliches de Buenos Aires. Mesa Abierta, Kluby Points y entrada con QR." />
+    <title>Kluby · Reservas VIP para boliches</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%238b5cf6'/%3E%3Ctext x='16' y='22' font-size='17' text-anchor='middle' fill='white' font-family='Arial' font-weight='900'%3EK%3C/text%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="css/kluby.css" />
+    <script src="js/kluby-offline.js" defer></script>
   </head>
   <body>
-    <p>Kluby API. Estado: <a href="/api/health">/api/health</a></p>
+    <header class="site-header">
+      <div class="container">
+        <a class="brand" href="index.html"><span class="brand-mark">K</span>Kluby</a>
+        <nav class="site-nav" aria-label="Principal">
+          <a href="explorar.html">Explorar</a>
+          <a href="#como-funciona">Cómo funciona</a>
+          <a href="#planes">Para boliches</a>
+          <a href="#descargar">App Android</a>
+        </nav>
+        <div data-session-slot></div>
+      </div>
+    </header>
+
+    <main>
+      <!-- Hero -->
+      <section class="hero">
+        <div class="container hero-grid">
+          <div>
+            <span class="eyebrow">✦ Noches VIP en Buenos Aires</span>
+            <h1>Tu mesa en el boliche, <span class="text-gradient">reservada en 1 minuto.</span></h1>
+            <p class="hero-lead">
+              Elegí la noche, mirá el mapa del boliche en vivo y asegurá tu mesa con seña online. Compartí los gastos con
+              <strong>Mesa Abierta</strong>, sumá <strong>Kluby Points</strong> y entrá con tu QR.
+            </p>
+            <div class="hero-cta">
+              <a class="btn btn-gold btn-lg" href="app.html#/reservar">Reservar mi mesa</a>
+              <a class="btn btn-ghost btn-lg" href="#planes">Tengo un boliche</a>
+            </div>
+            <div class="hero-stats">
+              <div><strong>2%</strong><span>comisión Premium</span></div>
+              <div><strong>10 min</strong><span>mesa retenida al pagar</span></div>
+              <div><strong>QR</strong><span>check-in en puerta</span></div>
+            </div>
+          </div>
+          <div class="phone-mock" aria-hidden="true">
+            <div class="map-canvas" id="hero-map">
+              <span class="map-stage-label">ESCENARIO</span>
+            </div>
+            <div class="map-legend">
+              <span><i class="legend-dot available"></i>Libre</span>
+              <span><i class="legend-dot taken"></i>Ocupada</span>
+              <span><i class="legend-dot selected"></i>Tu mesa</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Boliches destacados -->
+      <section class="section container" id="destacados">
+        <div class="row-between">
+          <div>
+            <p class="section-title">Boliches destacados</p>
+            <h2>Dónde salir esta semana</h2>
+          </div>
+          <a class="btn btn-ghost btn-sm" href="explorar.html">Ver todos →</a>
+        </div>
+        <div class="grid grid-3" id="featured-clubs" style="margin-top: 16px"></div>
+      </section>
+
+      <!-- Cómo funciona -->
+      <section class="section container" id="como-funciona">
+        <p class="section-title">Para clientes VIP</p>
+        <h2>Todo lo de tu noche, en una app</h2>
+        <div class="feature-grid" style="margin-top: 18px">
+          <article class="card feature">
+            <div class="feature-icon">🗺️</div>
+            <h3>Mapa 2D en vivo</h3>
+            <p class="muted">Mirá cada piso del boliche: mesas verdes libres, rojas ocupadas. Elegís la tuya y la retenemos 10 minutos mientras pagás.</p>
+          </article>
+          <article class="card feature">
+            <div class="feature-icon">🥂</div>
+            <h3>Mesa Abierta</h3>
+            <p class="muted">Abrí tu mesa a invitados y dividan el gasto. Vos aceptás a quién sumás; cada uno paga su parte y recibe su propio QR.</p>
+          </article>
+          <article class="card feature">
+            <div class="feature-icon">⭐</div>
+            <h3>Kluby Points</h3>
+            <p class="muted">Cada boliche tiene sus puntos. Sumás al cerrar la mesa y los canjeás como descuento en tu próxima reserva.</p>
+          </article>
+        </div>
+      </section>
+
+      <!-- Planes B2B -->
+      <section class="section container" id="planes">
+        <div class="center" style="max-width: 640px; margin: 0 auto 26px">
+          <p class="section-title">Para dueños de boliches</p>
+          <h2>Planes comerciales B2B</h2>
+          <p class="muted">Publicá tus noches, vendé mesas con seña y controlá la puerta con QR. Sin costo fijo en el plan Básico: solo pagás comisión por venta.</p>
+        </div>
+        <div class="plans">
+          <article class="card plan">
+            <h3>Plan Básico</h3>
+            <div class="plan-price"><span data-fee="BASIC">$0</span> <small>/mes</small></div>
+            <span class="plan-commission"><span data-commission="BASIC">4</span>% de comisión por venta</span>
+            <ul>
+              <li>Eventos y mapa de mesas 2D (hasta 3 pisos)</li>
+              <li>Reservas con seña y pago con Mercado Pago</li>
+              <li>Mesa Abierta, chat de mesa y carta de botellas</li>
+              <li>Kluby Points propios del boliche</li>
+              <li>Check-in por QR y equipo de Puerta / RRPP</li>
+              <li>Facturación mensual: bruto, comisión y neto</li>
+              <li class="is-off">Estadísticas BI</li>
+              <li class="is-off">Comparativa entre eventos</li>
+            </ul>
+            <a class="btn btn-ghost btn-block btn-lg" href="login.html?tab=register-owner&plan=BASIC">Empezar Gratis</a>
+          </article>
+          <article class="card plan is-featured">
+            <span class="plan-ribbon">Recomendado</span>
+            <h3>Plan Premium</h3>
+            <div class="plan-price"><span data-fee="PREMIUM">$29.900</span> <small>ARS/mes</small></div>
+            <span class="plan-commission"><span data-commission="PREMIUM">2</span>% de comisión por venta</span>
+            <ul>
+              <li>Todo lo del plan Básico</li>
+              <li>Comisión reducida a la mitad</li>
+              <li>Estadísticas BI: ventas por mes, ocupación y ticket promedio</li>
+              <li>Comparativa entre eventos</li>
+              <li>Ranking de mesas, clientes frecuentes y productos</li>
+              <li>Soporte prioritario</li>
+            </ul>
+            <a class="btn btn-gold btn-block btn-lg" href="login.html?tab=register-owner&plan=PREMIUM">Elegir Premium</a>
+          </article>
+        </div>
+        <p class="center muted small" style="margin-top: 14px">
+          Ejemplo: en una mesa de $150.000 el plan Básico retiene $6.000 y el Premium $3.000.
+        </p>
+      </section>
+
+      <!-- Descarga -->
+      <section class="section container" id="descargar">
+        <div class="card card-glow download-box">
+          <div>
+            <p class="section-title">App Android</p>
+            <h2>Instalá Kluby en tu celular</h2>
+            <p class="muted">La misma experiencia, más rápida y con notificaciones de tu mesa.</p>
+            <ol class="steps-list">
+              <li>Tocá <strong>Descargar APK</strong> desde tu celular Android.</li>
+              <li>Abrí el archivo descargado. Si Android lo pide, permití instalar apps de esta fuente.</li>
+              <li>Entrá con tu cuenta de Kluby y listo.</li>
+            </ol>
+            <div class="row" style="margin-top: 10px">
+              <a class="btn btn-gold btn-lg" id="apk-link" href="/downloads/kluby.apk" download>⬇ Descargar APK</a>
+              <span class="muted small" id="apk-status"></span>
+            </div>
+          </div>
+          <div class="center">
+            <div class="ticket-qr" id="apk-qr"></div>
+            <p class="muted small">Escaneá para descargar en tu Android</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container row-between">
+        <span>© <span data-year></span> Kluby · Reservas VIP para boliches</span>
+        <span class="row">
+          <a href="explorar.html">Explorar</a>
+          <a href="cancelacion.html">Política de cancelación</a>
+          <a href="login.html">Ingresar</a>
+        </span>
+      </div>
+    </footer>
+
+    <script type="module">
+      import { api, assetSrc } from "./js/kluby-api.js";
+      import { escapeHtml, formatARS, renderQR, ZONES, initials } from "./js/kluby-ui.js";
+      import { initSiteHeader } from "./js/site.js";
+
+      initSiteHeader();
+
+      // Mapa decorativo del hero.
+      const heroTables = [
+        [18, 30, "a"], [38, 30, "t"], [62, 30, "a"], [82, 30, "a"],
+        [25, 62, "t"], [50, 62, "s"], [75, 62, "a"], [35, 86, "a"], [65, 86, "t"],
+      ];
+      document.getElementById("hero-map").insertAdjacentHTML(
+        "beforeend",
+        heroTables
+          .map(([x, y, s], i) => {
+            const cls = s === "a" ? "is-available" : s === "t" ? "is-taken" : "is-selected";
+            return `<span class="map-table ${cls}" style="left:${x}%;top:${y}%">${i < 4 ? "P" : "V"}${(i % 4) + 1}</span>`;
+          })
+          .join(""),
+      );
+
+      // Planes desde la API (comisión y cuota).
+      api.get("/api/plans", { auth: false }).then(({ plans }) => {
+        for (const plan of plans) {
+          document.querySelectorAll(`[data-commission="${plan.id}"]`).forEach((el) => (el.textContent = plan.commissionPercent));
+          if (plan.monthlyFeeArs !== undefined) {
+            document.querySelectorAll(`[data-fee="${plan.id}"]`).forEach((el) => (el.textContent = formatARS(plan.monthlyFeeArs).replace("$ ", "$")));
+          }
+        }
+      }).catch(() => {});
+
+      // Boliches destacados.
+      const featured = document.getElementById("featured-clubs");
+      featured.innerHTML = '<div class="card skeleton"></div><div class="card skeleton"></div><div class="card skeleton"></div>';
+      api.get("/api/clubs", { auth: false })
+        .then(({ clubs }) => {
+          if (!clubs.length) {
+            featured.innerHTML = '<p class="muted">Muy pronto vas a ver acá los boliches de Kluby.</p>';
+            return;
+          }
+          featured.innerHTML = clubs
+            .slice(0, 6)
+            .map((c) => `
+              <a class="card select-card" href="boliche.html?id=${c.id}">
+                <div class="row">
+                  ${c.logoUrl ? `<img class="club-logo" src="${escapeHtml(assetSrc(c.logoUrl))}" alt="" />` : `<span class="club-logo">${escapeHtml(initials(c.name))}</span>`}
+                  <div>
+                    <h3>${escapeHtml(c.name)}</h3>
+                    <span class="muted small">${escapeHtml(ZONES[c.zone] ?? c.zone)} · ${escapeHtml(c.address)}</span>
+                  </div>
+                </div>
+                <p class="muted small" style="margin-top:10px">${escapeHtml(c.description.slice(0, 120))}${c.description.length > 120 ? "…" : ""}</p>
+                <div class="row-between">
+                  <span class="badge badge-violet">${c.upcomingEvents} ${c.upcomingEvents === 1 ? "noche" : "noches"} próximas</span>
+                  ${c.plan === "PREMIUM" ? '<span class="badge badge-gold">Premium</span>' : ""}
+                </div>
+              </a>`)
+            .join("");
+        })
+        .catch(() => (featured.innerHTML = '<p class="muted">No pudimos cargar los boliches. Probá de nuevo en un rato.</p>'));
+
+      // APK: QR hacia la descarga y aviso si todavía no está publicada.
+      const apkUrl = new URL("/downloads/kluby.apk", location.href).href;
+      renderQR(document.getElementById("apk-qr"), apkUrl, 180);
+      fetch("/downloads/kluby.apk", { method: "HEAD" })
+        .then((r) => {
+          if (!r.ok) document.getElementById("apk-status").textContent = "La APK se publica con la próxima versión. Mientras tanto usá la web desde tu celular.";
+        })
+        .catch(() => {});
+    </script>
   </body>
 </html>

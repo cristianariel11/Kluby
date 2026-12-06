@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#08070d" />
+    <title>Ingresar · Kluby</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%238b5cf6'/%3E%3Ctext x='16' y='22' font-size='17' text-anchor='middle' fill='white' font-family='Arial' font-weight='900'%3EK%3C/text%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="css/kluby.css" />
+    <script src="js/kluby-offline.js" defer></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container">
+        <a class="brand" href="index.html"><span class="brand-mark">K</span>Kluby</a>
+        <nav class="site-nav" aria-label="Principal">
+          <a href="explorar.html">Explorar</a>
+          <a href="index.html#planes">Para boliches</a>
+        </nav>
+        <a class="btn btn-ghost btn-sm" href="explorar.html">Ver boliches</a>
+      </div>
+    </header>
+
+    <main class="container">
+      <div class="auth-wrap">
+        <section class="card auth-card">
+          <div id="notices" class="stack" style="margin-bottom: 14px"></div>
+
+          <div class="tabs" role="tablist">
+            <button role="tab" data-tab="login" class="is-active">Ingresar</button>
+            <button role="tab" data-tab="register-client">Crear cuenta</button>
+            <button role="tab" data-tab="register-owner">Registrar mi boliche</button>
+          </div>
+
+          <!-- Ingresar -->
+          <form id="form-login" data-panel="login" novalidate>
+            <h2>Bienvenido de nuevo</h2>
+            <p class="muted">Ingresá para reservar o gestionar tu boliche.</p>
+            <label class="field"><span>Email</span><input name="email" type="email" autocomplete="email" required /></label>
+            <label class="field"><span>Contraseña</span><input name="password" type="password" autocomplete="current-password" required /></label>
+            <button class="btn btn-primary btn-block btn-lg" type="submit">Ingresar</button>
+            <p class="center" style="margin-top: 14px"><a href="#" id="forgot-link">¿Olvidaste tu contraseña?</a></p>
+          </form>
+
+          <!-- Registro cliente -->
+          <form id="form-register-client" data-panel="register-client" novalidate hidden>
+            <h2>Creá tu cuenta</h2>
+            <p class="muted">Reservá mesas, sumate a Mesas Abiertas y sumá Kluby Points.</p>
+            <label class="field"><span>Nombre completo</span><input name="fullName" autocomplete="name" required /></label>
+            <label class="field"><span>Email</span><input name="email" type="email" autocomplete="email" required /></label>
+            <label class="field"><span>Teléfono</span><input name="phone" type="tel" autocomplete="tel" placeholder="+54 11 5555-5555" required /></label>
+            <label class="field"><span>Contraseña</span><input name="password" type="password" autocomplete="new-password" minlength="8" required /><small class="field-hint">Mínimo 8 caracteres.</small></label>
+            <label class="field"><span>Repetí la contraseña</span><input name="password2" type="password" autocomplete="new-password" required /></label>
+            <button class="btn btn-primary btn-block btn-lg" type="submit">Crear cuenta</button>
+          </form>
+
+          <!-- Registro dueño -->
+          <form id="form-register-owner" data-panel="register-owner" novalidate hidden>
+            <h2>Registrá tu boliche</h2>
+            <div class="alert alert-info" id="plan-banner" style="margin-bottom: 14px"></div>
+            <span class="field-label">Plan</span>
+            <div class="plan-picker" style="margin-top: 6px">
+              <button type="button" class="plan-option" data-plan="BASIC"><strong>Básico</strong><span class="muted small">$0/mes · 4% comisión</span></button>
+              <button type="button" class="plan-option" data-plan="PREMIUM"><strong>Premium</strong><span class="muted small">$29.900/mes · 2% + BI</span></button>
+            </div>
+            <label class="field"><span>Nombre del responsable</span><input name="fullName" autocomplete="name" required /></label>
+            <label class="field"><span>Email</span><input name="email" type="email" autocomplete="email" required /></label>
+            <label class="field"><span>Teléfono</span><input name="phone" type="tel" autocomplete="tel" required /></label>
+            <label class="field"><span>Contraseña</span><input name="password" type="password" autocomplete="new-password" minlength="8" required /><small class="field-hint">Mínimo 8 caracteres.</small></label>
+            <label class="field"><span>Repetí la contraseña</span><input name="password2" type="password" autocomplete="new-password" required /></label>
+            <p class="muted small">Después de registrarte cargás los datos del boliche, tus noches y el mapa de mesas desde el panel.</p>
+            <button class="btn btn-gold btn-block btn-lg" type="submit">Crear cuenta de boliche</button>
+          </form>
+        </section>
+
+        <aside class="stack">
+          <section class="card card-glow">
+            <p class="section-title">Acceso rápido (Demo Tesis)</p>
+            <p class="muted small">Ingresá con un clic con las cuentas del seed demo (contraseña <code>password123</code>).</p>
+            <div class="demo-grid" id="demo-grid"></div>
+          </section>
+          <section class="card">
+            <h3>¿Te invitaron?</h3>
+            <p class="muted small">Si un RRPP o un boliche te pasó un código, ingresalo y lo canjeamos al iniciar sesión.</p>
+            <form id="invite-form" class="chat-form">
+              <input class="input" name="code" placeholder="VIP-XXXXXX o STF-XXXXXX" autocomplete="off" />
+              <button class="btn btn-ghost" type="submit">Guardar</button>
+            </form>
+          </section>
+        </aside>
+      </div>
+    </main>
+
+    <script type="module" src="js/login.js"></script>
+  </body>
+</html>

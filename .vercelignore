@@ -1,0 +1,10 @@
+# Solo afecta a `vercel deploy` desde la CLI; los deploys desde Git ya respetan .gitignore.
+node_modules
+.pgdata
+.pgdata.log
+*.log
+.env
+.env.*
+!.env.example
+apps/api/dist
+apps/api/src/generated

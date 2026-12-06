@@ -1,11 +1,13 @@
-import { Role } from "@prisma/client";
+import type { UserRole } from "../generated/prisma/enums.js";
 
 declare global {
   namespace Express {
     interface Request {
-      auth?: {
+      user?: {
         id: string;
-        role: Role;
+        role: UserRole;
+        email: string;
+        fullName: string;
       };
     }
   }

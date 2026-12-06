@@ -1,0 +1,72 @@
+import type { Request, Response } from "express";
+import { HttpError } from "../lib/http.js";
+import { prisma } from "../lib/prisma.js";
+import { PLANS } from "../services/commissionService.js";
+import { LOYALTY_RULES } from "../services/loyaltyService.js";
+import { handleMercadoPagoPayment, isMercadoPagoEnabled, verifyMercadoPagoSignature } from "../services/paymentService.js";
+import { runReservationMaintenance } from "../services/reservationJobs.js";
+
+export async function health(_req: Request, res: Response) {
+  let database: "ok" | "error" = "ok";
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+  } catch {
+    database = "error";
+  }
+  res.status(database === "ok" ? 200 : 503).json({
+    ok: database === "ok",
+    service: "kluby-api",
+    database,
+    payments: { demo: true, mercadopago: isMercadoPagoEnabled() },
+    time: new Date().toISOString(),
+  });
+}
+
+export function plans(_req: Request, res: Response) {
+  res.json({
+    plans: PLANS,
+    loyalty: LOYALTY_RULES,
+    reservationHoldMinutes: Number(process.env.RESERVATION_TTL_MINUTES ?? 10),
+  });
+}
+
+/**
+ * Cron de Vercel (vercel.json → crons). Vercel envía `Authorization: Bearer <CRON_SECRET>`.
+ * Sin CRON_SECRET configurado solo se permite fuera de producción.
+ */
+export async function reservationsJob(req: Request, res: Response) {
+  const secret = process.env.CRON_SECRET;
+  if (secret) {
+    if (req.header("authorization") !== `Bearer ${secret}`) throw new HttpError(401, "No autorizado");
+  } else if (process.env.NODE_ENV === "production") {
+    throw new HttpError(401, "Configurá CRON_SECRET para habilitar el job");
+  }
+  res.json(await runReservationMaintenance());
+}
+
+/**
+ * Webhook de Mercado Pago. Acepta el formato nuevo ({ type: "payment", data: { id } })
+ * y el de IPN (?topic=payment&id=...). Siempre responde 200 rápido para que MP no reintente de más.
+ */
+export async function mercadoPagoWebhook(req: Request, res: Response) {
+  const body = (req.body ?? {}) as { type?: string; action?: string; data?: { id?: string | number } };
+  const topic = body.type ?? (req.query.type as string | undefined) ?? (req.query.topic as string | undefined);
+  const dataId = String(body.data?.id ?? req.query["data.id"] ?? req.query.id ?? "");
+
+  if (topic !== "payment" || !dataId) {
+    res.status(200).json({ ignored: true });
+    return;
+  }
+  if (!verifyMercadoPagoSignature(req, dataId)) {
+    res.status(401).json({ message: "Firma inválida" });
+    return;
+  }
+  try {
+    const result = await handleMercadoPagoPayment(dataId);
+    res.status(200).json(result);
+  } catch (error) {
+    console.error("Error procesando webhook de Mercado Pago", error);
+    // 500 → Mercado Pago reintenta más tarde.
+    res.status(500).json({ message: "Error procesando la notificación" });
+  }
+}

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#08070d" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <title>Kluby</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%238b5cf6'/%3E%3Ctext x='16' y='22' font-size='17' text-anchor='middle' fill='white' font-family='Arial' font-weight='900'%3EK%3C/text%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="css/kluby.css" />
+    <script src="js/kluby-offline.js" defer></script>
+  </head>
+  <body>
+    <header class="app-header">
+      <div class="container">
+        <a class="brand" href="#/explorar"><span class="brand-mark">K</span>Kluby</a>
+        <nav class="top-nav" aria-label="Secciones">
+          <a href="#/explorar" data-nav="explorar">Explorar</a>
+          <a href="#/reservar" data-nav="reservar">Reservar</a>
+          <a href="#/mis-mesas" data-nav="mis-mesas">Mis Mesas</a>
+          <a href="#/mesas-abiertas" data-nav="mesas-abiertas">Mesas Abiertas</a>
+        </nav>
+        <div class="header-actions">
+          <button class="icon-btn" id="bell" aria-label="Notificaciones">🔔<span class="counter" id="bell-count" hidden>0</span></button>
+          <a class="avatar" id="header-avatar" href="#/perfil" aria-label="Perfil"></a>
+        </div>
+      </div>
+    </header>
+
+    <main class="app-main">
+      <div class="container">
+        <div id="role-banner"></div>
+
+        <section data-view="explorar" hidden>
+          <div class="view-title">
+            <div>
+              <p class="section-title" id="greeting">Hola</p>
+              <h2>¿Dónde salimos?</h2>
+            </div>
+          </div>
+          <div id="explorer"></div>
+        </section>
+
+        <section data-view="reservar" hidden>
+          <div class="view-title">
+            <div>
+              <p class="section-title">Reserva VIP</p>
+              <h2>Reservá tu mesa</h2>
+            </div>
+          </div>
+          <div class="stepper" id="stepper">
+            <div class="step" data-step="1"><span>Boliche</span></div>
+            <div class="step" data-step="2"><span>Noche</span></div>
+            <div class="step" data-step="3"><span>Mesa</span></div>
+            <div class="step" data-step="4"><span>Pago</span></div>
+          </div>
+          <div id="wizard"></div>
+        </section>
+
+        <section data-view="mis-mesas" hidden>
+          <div class="view-title">
+            <div>
+              <p class="section-title">Tus reservas</p>
+              <h2>Mis Mesas</h2>
+            </div>
+            <button class="btn btn-ghost btn-sm" data-refresh="mis-mesas">↻ Actualizar</button>
+          </div>
+          <div id="my-tables"></div>
+        </section>
+
+        <section data-view="mesas-abiertas" hidden>
+          <div class="view-title">
+            <div>
+              <p class="section-title">Split bill</p>
+              <h2>Mesas Abiertas</h2>
+            </div>
+            <button class="btn btn-ghost btn-sm" data-refresh="mesas-abiertas">↻ Actualizar</button>
+          </div>
+          <p class="muted">Sumate a la mesa de otro cliente y pagá solo tu parte. El anfitrión acepta tu postulación y recibís tu propio QR.</p>
+          <div id="open-tables"></div>
+        </section>
+
+        <section data-view="perfil" hidden>
+          <div id="profile"></div>
+        </section>
+      </div>
+    </main>
+
+    <nav class="tabbar" aria-label="Navegación">
+      <a href="#/explorar" data-nav="explorar"><span class="tab-icon">🧭</span>Explorar</a>
+      <a href="#/reservar" data-nav="reservar"><span class="tab-icon">🍾</span>Reservar</a>
+      <a href="#/mis-mesas" data-nav="mis-mesas"><span class="tab-icon">🎟️</span>Mis Mesas</a>
+      <a href="#/mesas-abiertas" data-nav="mesas-abiertas"><span class="tab-icon">🥂</span>Abiertas</a>
+      <a href="#/perfil" data-nav="perfil"><span class="tab-icon">👤</span>Perfil</a>
+    </nav>
+
+    <script type="module" src="js/app-client.js"></script>
+  </body>
+</html>

@@ -1,122 +1,446 @@
+// Kluby: reservas VIP para boliches (B2B2C).
+// Prisma 7: la URL de conexión vive en prisma.config.ts y el cliente usa @prisma/adapter-pg.
+
 generator client {
-  provider = "prisma-client-js"
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
 }
 
 datasource db {
   provider = "postgresql"
-  // Nombres que carga la integración de Supabase en Vercel.
-  // POSTGRES_PRISMA_URL: conexión con pool (la usa la app).
-  // POSTGRES_URL_NON_POOLING: conexión directa (la usan las migraciones).
-  url       = env("POSTGRES_PRISMA_URL")
-  directUrl = env("POSTGRES_URL_NON_POOLING")
 }
 
-enum Role {
+// ───────────────────────── Enums ─────────────────────────
+
+enum UserRole {
   CLIENT
-  OWNER
+  CLUB_ADMIN
+  STAFF
+  PUERTA
+  SUPER_ADMIN
 }
 
-enum EventStatus {
-  DRAFT
-  PUBLISHED
+enum ClubPlan {
+  BASIC
+  PREMIUM
 }
 
-enum TableStatus {
-  AVAILABLE
-  HELD
-  RESERVED
+enum ClubZone {
+  CABA
+  ZONA_NORTE
+  ZONA_SUR
+  ZONA_OESTE
+  ZONA_ESTE
+}
+
+enum ClubPersonnelInviteRole {
+  STAFF
+  PUERTA
+}
+
+enum ReservationMode {
+  STANDARD
+  OPEN_TABLE
 }
 
 enum ReservationStatus {
   PENDING_PAYMENT
   CONFIRMED
+  CHECKED_IN
+  COMPLETED
   CANCELLED
-  USED
+  EXPIRED
+  NO_SHOW
+}
+
+enum GuestStatus {
+  REQUESTED
+  ACCEPTED_PENDING_PAYMENT
+  CONFIRMED
+  REJECTED
+  CANCELLED
+}
+
+enum PaymentType {
+  DEPOSIT
+  FULL
+  GUEST_SHARE
+  CONSUMPTION
+  REFUND
 }
 
 enum PaymentStatus {
+  PENDING
   APPROVED
   REJECTED
+  REFUNDED
 }
+
+enum LoyaltyTxType {
+  EARNED
+  REDEEMED
+}
+
+// ───────────────────────── Usuarios ─────────────────────────
 
 model User {
-  id           String        @id @default(cuid())
-  email        String        @unique
-  passwordHash String
-  name         String
-  phone        String?
-  role         Role
-  createdAt    DateTime      @default(now())
-  clubs        Club[]
-  reservations Reservation[]
+  id              String    @id @default(uuid()) @db.Uuid
+  email           String    @unique
+  passwordHash    String
+  fullName        String
+  phone           String
+  dni             String?   @unique
+  birthDate       DateTime?
+  profileImageUrl String?
+  role            UserRole  @default(CLIENT)
+  signupClubPlan  ClubPlan?
+  isVerified      Boolean   @default(false)
+  isActive        Boolean   @default(true)
+  createdAt       DateTime  @default(now())
+
+  passwordResetTokens PasswordResetToken[]
+  ownedClubs          Club[]               @relation("ClubOwner")
+  memberships         ClubMember[]
+  createdJoinInvites  ClubJoinInvite[]
+  reservations        Reservation[]
+  guestEntries        ReservationGuest[]
+  loyaltyTransactions LoyaltyTransaction[]
+  chatMessages        ChatMessage[]
+  notifications       Notification[]
+  createdEventInvites EventInvite[]
+  eventInviteRedeems  EventInviteGuest[]
 }
+
+model PasswordResetToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+
+  @@index([userId])
+}
+
+// ───────────────────────── Boliches ─────────────────────────
 
 model Club {
-  id          String   @id @default(cuid())
-  ownerId     String
-  owner       User     @relation(fields: [ownerId], references: [id])
-  name        String
-  slug        String   @unique
-  city        String
-  address     String
-  description String
-  createdAt   DateTime @default(now())
-  events      Event[]
+  id           String   @id @default(uuid()) @db.Uuid
+  ownerId      String   @db.Uuid
+  owner        User     @relation("ClubOwner", fields: [ownerId], references: [id])
+  name         String
+  description  String
+  contact      String
+  zone         ClubZone
+  address      String
+  logoUrl      String?
+  plan         ClubPlan @default(BASIC)
+  pointValue   Decimal  @default(1.0) @db.Decimal(12, 2)
+  refundPolicy Json
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  members             ClubMember[]
+  joinInvites         ClubJoinInvite[]
+  events              EventNight[]
+  reservations        Reservation[]
+  products            Product[]
+  loyaltyTransactions LoyaltyTransaction[]
 
   @@index([ownerId])
+  @@index([zone, isActive])
 }
 
-model Event {
-  id        String      @id @default(cuid())
-  clubId    String
-  club      Club        @relation(fields: [clubId], references: [id], onDelete: Cascade)
-  name      String
-  date      String
-  startTime String
-  status    EventStatus @default(DRAFT)
-  createdAt DateTime    @default(now())
-  tables    Table[]
+model ClubMember {
+  id       String                  @id @default(uuid()) @db.Uuid
+  clubId   String                  @db.Uuid
+  club     Club                    @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  userId   String                  @db.Uuid
+  user     User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role     ClubPersonnelInviteRole
+  isActive Boolean                 @default(true)
 
-  @@index([clubId, status])
+  @@unique([clubId, userId])
+  @@index([userId])
 }
 
-model Table {
-  id           String        @id @default(cuid())
-  eventId      String
-  event        Event         @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  name         String
-  capacity     Int
-  price        Int
-  zone         String
-  status       TableStatus   @default(AVAILABLE)
+model ClubJoinInvite {
+  id          String                  @id @default(uuid()) @db.Uuid
+  clubId      String                  @db.Uuid
+  club        Club                    @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  createdById String                  @db.Uuid
+  createdBy   User                    @relation(fields: [createdById], references: [id])
+  code        String                  @unique
+  role        ClubPersonnelInviteRole
+  maxUses     Int                     @default(10)
+  useCount    Int                     @default(0)
+  isActive    Boolean                 @default(true)
+
+  @@index([clubId])
+}
+
+// ───────────────────────── Eventos y mapa ─────────────────────────
+
+model EventNight {
+  id            String   @id @default(uuid()) @db.Uuid
+  clubId        String   @db.Uuid
+  club          Club     @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  name          String
+  date          DateTime
+  startTime     String
+  endTime       String
+  genre         String
+  description   String
+  flyerImageUrl String?
+  isPublished   Boolean  @default(true)
+  createdAt     DateTime @default(now())
+
+  floors       EventFloor[]
+  tables       ClubTable[]
   reservations Reservation[]
+  products     Product[]
+  invites      EventInvite[]
+
+  @@index([clubId, date])
+  @@index([date, isPublished])
+}
+
+model EventFloor {
+  id              String      @id @default(uuid()) @db.Uuid
+  eventId         String      @db.Uuid
+  event           EventNight  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  floorIndex      Int
+  name            String
+  backgroundImage String?
+  tables          ClubTable[]
+
+  @@unique([eventId, floorIndex])
+}
+
+model ClubTable {
+  id                 String      @id @default(uuid()) @db.Uuid
+  eventId            String      @db.Uuid
+  event              EventNight  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  floorId            String?     @db.Uuid
+  floor              EventFloor? @relation(fields: [floorId], references: [id], onDelete: SetNull)
+  label              String
+  capacity           Int
+  price              Decimal     @db.Decimal(12, 2)
+  depositPercent     Int         @default(10)
+  consumptionPercent Int         @default(100)
+  posX               Float
+  posY               Float
+
+  reservations Reservation[]
+
+  @@index([eventId])
+  @@index([floorId])
+}
+
+// ───────────────────────── Reservas ─────────────────────────
+
+model Reservation {
+  id                    String            @id @default(uuid()) @db.Uuid
+  code                  String            @unique
+  userId                String            @db.Uuid
+  user                  User              @relation(fields: [userId], references: [id])
+  clubId                String            @db.Uuid
+  club                  Club              @relation(fields: [clubId], references: [id])
+  eventId               String            @db.Uuid
+  event                 EventNight        @relation(fields: [eventId], references: [id])
+  tableId               String            @db.Uuid
+  table                 ClubTable         @relation(fields: [tableId], references: [id])
+  mode                  ReservationMode   @default(STANDARD)
+  status                ReservationStatus @default(PENDING_PAYMENT)
+  maxGuests             Int               @default(0)
+  totalAmount           Decimal           @db.Decimal(12, 2)
+  depositAmount         Decimal           @db.Decimal(12, 2)
+  loyaltyPointsRedeemed Int               @default(0)
+  expiresAt             DateTime?
+  checkedInAt           DateTime?
+  confirmedAt           DateTime?
+  createdAt             DateTime          @default(now())
+
+  guests              ReservationGuest[]
+  payments            Payment[]
+  orders              Order[]
+  loyaltyTransactions LoyaltyTransaction[]
+  chatMessages        ChatMessage[]
+
+  @@index([tableId, status])
+  @@index([userId])
+  @@index([clubId, status])
+  @@index([eventId, status])
+  @@index([status, expiresAt])
+}
+
+model ReservationGuest {
+  id            String      @id @default(uuid()) @db.Uuid
+  reservationId String      @db.Uuid
+  reservation   Reservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  userId        String      @db.Uuid
+  user          User        @relation(fields: [userId], references: [id])
+  status        GuestStatus @default(REQUESTED)
+  shareAmount   Decimal     @db.Decimal(12, 2)
+  ticketCode    String?     @unique
+  checkedInAt   DateTime?
+
+  payments Payment[]
+
+  @@unique([reservationId, userId])
+  @@index([userId])
+}
+
+model Payment {
+  id                String            @id @default(uuid()) @db.Uuid
+  reservationId     String            @db.Uuid
+  reservation       Reservation       @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  guestId           String?           @db.Uuid
+  guest             ReservationGuest? @relation(fields: [guestId], references: [id], onDelete: SetNull)
+  type              PaymentType
+  status            PaymentStatus
+  amount            Decimal           @db.Decimal(12, 2)
+  commissionAmount  Decimal           @db.Decimal(12, 2)
+  netToClub         Decimal           @db.Decimal(12, 2)
+  provider          String
+  externalReference String?
+  createdAt         DateTime          @default(now())
+
+  @@index([reservationId])
+  @@index([guestId])
+  @@index([externalReference])
+  @@index([status, createdAt])
+}
+
+// ───────────────────────── Carta y pedidos ─────────────────────────
+
+model Product {
+  id          String      @id @default(uuid()) @db.Uuid
+  clubId      String      @db.Uuid
+  club        Club        @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  eventId     String?     @db.Uuid
+  event       EventNight? @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  category    String
+  name        String
+  description String?
+  price       Decimal     @db.Decimal(12, 2)
+  stock       Int         @default(0)
+
+  orderItems OrderItem[]
+
+  @@index([clubId])
+  @@index([eventId])
+}
+
+model Order {
+  id            String      @id @default(uuid()) @db.Uuid
+  reservationId String      @db.Uuid
+  reservation   Reservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  // PRE_ORDER (se pide antes de llegar) | TABLE_SERVICE (se pide en la mesa)
+  type          String
+  // PENDING | PAID | DELIVERED | CANCELLED
+  status        String
+  total         Decimal     @db.Decimal(12, 2)
+  createdAt     DateTime    @default(now())
+
+  items OrderItem[]
+
+  @@index([reservationId])
+}
+
+model OrderItem {
+  id        String  @id @default(uuid()) @db.Uuid
+  orderId   String  @db.Uuid
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId String  @db.Uuid
+  product   Product @relation(fields: [productId], references: [id])
+  quantity  Int
+  unitPrice Decimal @db.Decimal(12, 2)
+  subtotal  Decimal @db.Decimal(12, 2)
+
+  @@index([orderId])
+  @@index([productId])
+}
+
+// ───────────────────────── Fidelización ─────────────────────────
+
+model LoyaltyTransaction {
+  id            String        @id @default(uuid()) @db.Uuid
+  userId        String        @db.Uuid
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clubId        String        @db.Uuid
+  club          Club          @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  reservationId String?       @db.Uuid
+  reservation   Reservation?  @relation(fields: [reservationId], references: [id], onDelete: SetNull)
+  type          LoyaltyTxType
+  points        Int
+  createdAt     DateTime      @default(now())
+
+  @@index([userId, clubId])
+  @@index([reservationId])
+}
+
+// ───────────────────────── Comunicación ─────────────────────────
+
+model ChatMessage {
+  id            String      @id @default(uuid()) @db.Uuid
+  reservationId String      @db.Uuid
+  reservation   Reservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  senderId      String      @db.Uuid
+  sender        User        @relation(fields: [senderId], references: [id])
+  content       String
+  createdAt     DateTime    @default(now())
+
+  @@index([reservationId, createdAt])
+}
+
+model Notification {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  message   String
+  linkUrl   String?
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId, isRead])
+}
+
+// ───────────────────────── Invitaciones de RRPP ─────────────────────────
+
+model EventInvite {
+  id          String     @id @default(uuid()) @db.Uuid
+  eventId     String     @db.Uuid
+  event       EventNight @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  createdById String     @db.Uuid
+  createdBy   User       @relation(fields: [createdById], references: [id])
+  code        String     @unique
+  isActive    Boolean    @default(true)
+
+  guests EventInviteGuest[]
 
   @@index([eventId])
 }
 
-model Reservation {
-  id        String            @id @default(cuid())
-  userId    String
-  user      User              @relation(fields: [userId], references: [id])
-  tableId   String
-  table     Table             @relation(fields: [tableId], references: [id])
-  guests    Int
-  status    ReservationStatus @default(PENDING_PAYMENT)
-  qrToken   String?           @unique
-  usedAt    DateTime?
-  createdAt DateTime          @default(now())
-  payment   Payment?
+model EventInviteGuest {
+  id         String      @id @default(uuid()) @db.Uuid
+  inviteId   String      @db.Uuid
+  invite     EventInvite @relation(fields: [inviteId], references: [id], onDelete: Cascade)
+  userId     String      @db.Uuid
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  redeemedAt DateTime    @default(now())
 
-  @@index([userId])
-  @@index([tableId])
+  @@unique([inviteId, userId])
 }
 
-model Payment {
-  id            String        @id @default(cuid())
-  reservationId String        @unique
-  reservation   Reservation   @relation(fields: [reservationId], references: [id])
-  amount        Int
-  status        PaymentStatus
-  method        String        @default("SIMULATED")
-  createdAt     DateTime      @default(now())
+// ───────────────────────── Archivos ─────────────────────────
+
+model StoredAsset {
+  id        String   @id @default(uuid()) @db.Uuid
+  mime      String
+  data      Bytes
+  createdAt DateTime @default(now())
 }

@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#08070d" />
+    <!--
+      Página de inicio de la app Android (Capacitor: webDir con este archivo como index).
+      Carga la web publicada de Kluby dentro del WebView. Antes de compilar la APK completá
+      kluby-remote-url con la URL de producción (por ejemplo https://kluby.vercel.app).
+      Si queda vacío, la app pide la dirección del servidor la primera vez.
+    -->
+    <meta name="kluby-remote-url" content="" />
+    <title>Kluby</title>
+    <link rel="stylesheet" href="css/kluby.css" />
+    <style>
+      .shell {
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        padding: calc(24px + var(--safe-top)) 24px calc(24px + var(--safe-bottom));
+        text-align: center;
+      }
+      .shell-logo {
+        width: 84px;
+        height: 84px;
+        margin: 0 auto 18px;
+        border-radius: 24px;
+        display: grid;
+        place-items: center;
+        background: var(--gradient);
+        font: 900 2.6rem var(--font-display);
+        color: #fff;
+        box-shadow: 0 0 60px var(--violet-glow);
+        animation: glow 2s ease-in-out infinite;
+      }
+      @keyframes glow {
+        50% {
+          box-shadow: 0 0 90px var(--gold-glow);
+        }
+      }
+      .spinner {
+        width: 28px;
+        height: 28px;
+        margin: 22px auto 0;
+        border-radius: 50%;
+        border: 3px solid rgba(255, 255, 255, 0.15);
+        border-top-color: var(--gold);
+        animation: spin 0.8s linear infinite;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <div style="max-width: 360px; width: 100%">
+        <div class="shell-logo">K</div>
+        <h2>Kluby</h2>
+        <p class="muted" id="status">Conectando…</p>
+        <div class="spinner" id="spinner"></div>
+
+        <div id="offline" hidden>
+          <div class="alert alert-danger" style="margin: 18px 0">Sin conexión a internet. Revisá tu Wi-Fi o datos móviles.</div>
+          <button class="btn btn-primary btn-block" id="retry">Reintentar</button>
+        </div>
+
+        <form id="config" class="card" hidden style="margin-top: 18px; text-align: left">
+          <label class="field"><span>Dirección del servidor de Kluby</span><input name="url" type="url" placeholder="https://kluby.vercel.app" required /></label>
+          <button class="btn btn-gold btn-block" type="submit">Guardar y conectar</button>
+        </form>
+      </div>
+    </main>
+
+    <script>
+      (function () {
+        "use strict";
+        var KEY = "kluby.remoteUrl";
+        var meta = document.querySelector('meta[name="kluby-remote-url"]');
+        var statusEl = document.getElementById("status");
+        var spinner = document.getElementById("spinner");
+        var offline = document.getElementById("offline");
+        var config = document.getElementById("config");
+
+        function isEmbedded() {
+          // Dentro de Capacitor la página se sirve desde localhost (capacitor://, http(s)://localhost).
+          return location.protocol === "capacitor:" || location.hostname === "localhost" || location.protocol === "file:";
+        }
+
+        function remoteUrl() {
+          var fromMeta = meta && meta.content ? meta.content : "";
+          var url = fromMeta || localStorage.getItem(KEY) || "";
+          if (!url && !isEmbedded()) url = location.origin; // abierta desde la web: usa el mismo sitio
+          return url.replace(/\/+$/, "");
+        }
+
+        function home() {
+          try {
+            var user = JSON.parse(localStorage.getItem("kluby.user") || "null");
+            if (!user) return "/app.html";
+            return (
+              { CLUB_ADMIN: "/panel.html", SUPER_ADMIN: "/panel.html", STAFF: "/publi.html", PUERTA: "/staff.html" }[user.role] || "/app.html"
+            );
+          } catch (e) {
+            return "/app.html";
+          }
+        }
+
+        function showOffline() {
+          spinner.hidden = true;
+          statusEl.textContent = "No pudimos conectarnos";
+          offline.hidden = false;
+        }
+
+        function connect() {
+          var url = remoteUrl();
+          if (!url) {
+            spinner.hidden = true;
+            statusEl.textContent = "Configurá el servidor para empezar";
+            config.hidden = false;
+            return;
+          }
+          offline.hidden = true;
+          config.hidden = true;
+          spinner.hidden = false;
+          statusEl.textContent = "Conectando…";
+          var done = false;
+          var timer = setTimeout(function () {
+            if (!done) {
+              done = true;
+              showOffline();
+            }
+          }, 9000);
+          fetch(url + "/api/health", { cache: "no-store" })
+            .then(function () {
+              if (done) return;
+              done = true;
+              clearTimeout(timer);
+              statusEl.textContent = "Abriendo Kluby…";
+              // La sesión vive en el origen remoto: la página de inicio resuelve el rol allí.
+              location.replace(url + (url === location.origin ? home() : "/app.html"));
+            })
+            .catch(function () {
+              if (done) return;
+              done = true;
+              clearTimeout(timer);
+              showOffline();
+            });
+        }
+
+        document.getElementById("retry").addEventListener("click", connect);
+        window.addEventListener("online", connect);
+        config.addEventListener("submit", function (e) {
+          e.preventDefault();
+          var value = config.elements.url.value.trim();
+          if (!/^https?:\/\//.test(value)) return;
+          localStorage.setItem(KEY, value);
+          connect();
+        });
+        connect();
+      })();
+    </script>
+  </body>
+</html>

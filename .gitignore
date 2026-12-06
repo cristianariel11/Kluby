@@ -8,3 +8,5 @@ dist
 .pgdata
 .pgdata.log
 .DS_Store
+
+apps/api/src/generated

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#08070d" />
+    <title>Política de cancelación · Kluby</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%238b5cf6'/%3E%3Ctext x='16' y='22' font-size='17' text-anchor='middle' fill='white' font-family='Arial' font-weight='900'%3EK%3C/text%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="css/kluby.css" />
+    <script src="js/kluby-offline.js" defer></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container">
+        <a class="brand" href="index.html"><span class="brand-mark">K</span>Kluby</a>
+        <nav class="site-nav" aria-label="Principal">
+          <a href="explorar.html">Explorar</a>
+          <a href="index.html#planes">Para boliches</a>
+        </nav>
+        <div data-session-slot></div>
+      </div>
+    </header>
+
+    <main class="container" style="padding: 28px 16px 60px; max-width: 820px">
+      <p class="section-title">Ayuda</p>
+      <h1 style="font-size: clamp(1.8rem, 5vw, 2.6rem)">Política de cancelación y reintegros</h1>
+      <p class="muted">Cada boliche define su política. Antes de pagar la ves en el checkout y tenés que aceptarla.</p>
+
+      <section class="card card-glow section" id="policy-card">
+        <h3 id="policy-title">Política estándar de Kluby</h3>
+        <div class="list" id="tiers"></div>
+        <p class="muted small" style="margin-top: 12px">La anticipación se cuenta hasta la hora de inicio del evento. Con menos anticipación que el último tramo no hay reintegro.</p>
+      </section>
+
+      <section class="card section stack">
+        <h3>Cómo funciona</h3>
+        <p><strong>Mesa retenida 10 minutos.</strong> Al elegir una mesa la reservamos para vos mientras pagás. Si no completás el pago, se libera sola y no se cobra nada.</p>
+        <p><strong>Cancelación por el cliente.</strong> Desde <em>Mis Mesas</em> tocás «Cancelar reserva». Te mostramos el porcentaje que corresponde antes de confirmar. El reintegro vuelve al mismo medio de pago.</p>
+        <p><strong>Kluby Points.</strong> Si usaste puntos, se devuelven en la misma proporción que el reintegro.</p>
+        <p><strong>Mesa Abierta.</strong> Si el anfitrión cancela, cada invitado que pagó su parte recibe el 100% de vuelta.</p>
+        <p><strong>Cancelación por el boliche.</strong> Si el boliche cancela tu reserva, el reintegro es siempre del 100%.</p>
+        <p><strong>Ausencia (no-show).</strong> Si no ingresás antes del cierre del evento, la reserva queda como ausente y la seña no se reintegra.</p>
+        <p><strong>Una vez empezado el evento</strong> la reserva ya no se puede cancelar.</p>
+      </section>
+
+      <a class="btn btn-primary" href="app.html#/mis-mesas">Ir a Mis Mesas</a>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container row-between">
+        <span>© <span data-year></span> Kluby</span>
+        <a href="explorar.html">Explorar</a>
+      </div>
+    </footer>
+
+    <script type="module">
+      import { api } from "./js/kluby-api.js";
+      import { escapeHtml } from "./js/kluby-ui.js";
+      import { initSiteHeader } from "./js/site.js";
+
+      initSiteHeader();
+      const DEFAULT = { tiers: [{ minHoursBefore: 72, refundPercent: 100 }, { minHoursBefore: 48, refundPercent: 50 }, { minHoursBefore: 24, refundPercent: 25 }] };
+
+      function renderTiers(policy) {
+        const tiers = (policy?.tiers ?? DEFAULT.tiers).slice().sort((a, b) => b.minHoursBefore - a.minHoursBefore);
+        const last = tiers[tiers.length - 1];
+        document.getElementById("tiers").innerHTML =
+          tiers
+            .map(
+              (t) => `<div class="list-item"><div class="grow"><strong>${t.minHoursBefore} h o más antes</strong><div class="muted small">del inicio del evento</div></div>
+                <span class="badge ${t.refundPercent === 100 ? "badge-success" : t.refundPercent > 0 ? "badge-warning" : "badge-danger"}">${t.refundPercent}% reintegro</span></div>`,
+            )
+            .join("") +
+          `<div class="list-item"><div class="grow"><strong>Menos de ${last.minHoursBefore} h</strong><div class="muted small">o evento ya empezado</div></div><span class="badge badge-danger">0% reintegro</span></div>`;
+      }
+
+      const clubId = new URLSearchParams(location.search).get("club");
+      renderTiers(DEFAULT);
+      if (clubId) {
+        api.get(`/api/clubs/${clubId}`, { auth: false })
+          .then(({ club }) => {
+            document.getElementById("policy-title").textContent = `Política de ${club.name}`;
+            renderTiers(club.refundPolicy);
+          })
+          .catch(() => {});
+      }
+    </script>
+  </body>
+</html>
