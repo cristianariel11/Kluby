@@ -12,6 +12,7 @@ import {
   updateFloor,
 } from "../controllers/eventsController.js";
 import { createPubliInvite, listPubliInvites } from "../controllers/invitesController.js";
+import { copyLayout, listLayoutSources } from "../controllers/layoutController.js";
 import { optionalAuth, requireAuth } from "../middlewares/auth.js";
 import { reservationMaintenance } from "../middlewares/maintenance.js";
 
@@ -27,6 +28,8 @@ eventsRouter.get("/:id/floors", listFloors);
 eventsRouter.post("/:id/floors", requireAuth, createFloor);
 eventsRouter.patch("/:id/floors/:floorId", requireAuth, updateFloor);
 eventsRouter.delete("/:id/floors/:floorId", requireAuth, deleteFloor);
+eventsRouter.get("/:id/layout/sources", requireAuth, listLayoutSources);
+eventsRouter.post("/:id/layout/copy", requireAuth, copyLayout);
 
 eventsRouter.get("/:id/reservations", requireAuth, reservationMaintenance, eventReservations);
 

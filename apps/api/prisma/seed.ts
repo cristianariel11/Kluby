@@ -49,6 +49,23 @@ const PRODUCTS = [
   { category: "Sin alcohol", name: "Pack 6 Red Bull", description: null, price: 21000 },
 ];
 
+/** Sectores dibujados de cada piso (en % del lienzo), acomodados para no quedar debajo de las mesas. */
+const FLOOR_ZONES: Record<1 | 2, { id: string; kind: string; name: string; x: number; y: number; w: number; h: number }[]> = {
+  1: [
+    { id: "kora-dj", kind: "DJ", name: "DJ", x: 40, y: 2, w: 20, h: 9 },
+    { id: "kora-pista", kind: "PISTA", name: "Pista", x: 22, y: 38, w: 56, h: 22 },
+    { id: "kora-barra", kind: "BARRA", name: "Barra", x: 88, y: 35, w: 10, h: 45 },
+    { id: "kora-entrada", kind: "ENTRADA", name: "Entrada", x: 42, y: 88, w: 16, h: 10 },
+    { id: "kora-banos", kind: "BANOS", name: "Baños", x: 2, y: 86, w: 14, h: 12 },
+  ],
+  2: [
+    { id: "kora-vip", kind: "VIP", name: "VIP", x: 8, y: 14, w: 84, h: 32 },
+    { id: "kora-barra-terraza", kind: "BARRA", name: "Barra terraza", x: 6, y: 62, w: 22, h: 12 },
+    { id: "kora-fumadores", kind: "FUMADORES", name: "Fumadores", x: 72, y: 60, w: 24, h: 26 },
+    { id: "kora-entrada-terraza", kind: "ENTRADA", name: "Entrada", x: 40, y: 90, w: 20, h: 9 },
+  ],
+};
+
 /** Mapa de mesas: Pista Principal (piso 1) y Terraza VIP (piso 2). Precios entre $90.000 y $250.000. */
 const TABLE_LAYOUT = [
   { floor: 1, label: "P1", capacity: 6, price: 90000, depositPercent: 10, posX: 15, posY: 25 },
@@ -157,11 +174,12 @@ async function ensureEvent(
 
   const floors = [];
   for (const [floorIndex, name] of [[1, "Pista Principal"], [2, "Terraza VIP"]] as const) {
+    const zones = FLOOR_ZONES[floorIndex];
     floors.push(
       await prisma.eventFloor.upsert({
         where: { eventId_floorIndex: { eventId: event.id, floorIndex } },
-        create: { eventId: event.id, floorIndex, name },
-        update: { name },
+        create: { eventId: event.id, floorIndex, name, zones },
+        update: { name, zones },
       }),
     );
   }

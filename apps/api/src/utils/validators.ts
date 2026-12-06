@@ -167,9 +167,33 @@ const tableInput = z
   })
   .refine((t) => !(t.floorId && t.floorIndex), { message: "Indicá floorId o floorIndex, no ambos" });
 
+// ───────────── Sectores del mapa (PISTA, BARRA, DJ...) ─────────────
+
+export const ZONE_KINDS = ["PISTA", "BARRA", "DJ", "ESCENARIO", "ENTRADA", "BANOS", "VIP", "FUMADORES", "GUARDARROPA", "OTRO"] as const;
+export const MAX_ZONES_PER_FLOOR = 30;
+
+/** Coordenadas en % del lienzo; x, y = esquina superior izquierda. Tolerancia de 0,5 por redondeo. */
+export const zoneSchema = z
+  .object({
+    id: z.string().trim().min(1).max(40),
+    kind: z.enum(ZONE_KINDS),
+    name: z.string().trim().min(1).max(30),
+    x: z.coerce.number().min(0).max(100),
+    y: z.coerce.number().min(0).max(100),
+    w: z.coerce.number().min(4).max(100),
+    h: z.coerce.number().min(4).max(100),
+  })
+  .refine((zone) => zone.x + zone.w <= 100.5 && zone.y + zone.h <= 100.5, { message: "El sector se sale del mapa" });
+
+export const zonesSchema = z.array(zoneSchema).max(MAX_ZONES_PER_FLOOR, `Máximo ${MAX_ZONES_PER_FLOOR} sectores por piso`);
+export type Zone = z.infer<typeof zoneSchema>;
+
 export const tablesBulkSchema = z.object({
   tables: z.array(tableInput).max(300),
+  floors: z.array(z.object({ id: uuid, zones: zonesSchema })).max(3).optional(),
 });
+
+export const layoutCopySchema = z.object({ sourceEventId: uuid });
 
 // ───────────── Reservas y Mesa Abierta ─────────────
 

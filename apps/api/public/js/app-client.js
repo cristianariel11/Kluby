@@ -25,6 +25,7 @@ import {
   ZONES,
 } from "./kluby-ui.js";
 import { bindFlyerLightbox, clubLogo, flyerThumb, mountExplorer } from "./explore-view.js";
+import { zonesHtml } from "./floor-zones.js";
 
 const user = requireSession();
 let me = user;
@@ -472,7 +473,7 @@ async function stepMap(body) {
     <div class="layout-split">
       <div>
         <div class="segmented floor-tabs" data-floors></div>
-        <div class="map-canvas" data-map><span class="map-stage-label">ESCENARIO</span></div>
+        <div class="map-canvas" data-map></div>
         <div class="map-legend">
           <span><i class="legend-dot available"></i>Libre</span>
           <span><i class="legend-dot taken"></i>Ocupada / en pago</span>
@@ -528,7 +529,8 @@ async function stepMap(body) {
     if (!map || !floor) return;
     map.classList.toggle("has-bg", Boolean(floor.backgroundImage));
     map.style.backgroundImage = floor.backgroundImage ? `url("${assetSrc(floor.backgroundImage)}")` : "";
-    $$(".map-table", map).forEach((t) => t.remove());
+    $$(".map-table, .map-zone", map).forEach((t) => t.remove());
+    map.insertAdjacentHTML("beforeend", zonesHtml(floor.zones ?? []));
     map.insertAdjacentHTML(
       "beforeend",
       floor.tables

@@ -100,10 +100,13 @@ export async function listEventTables(req: Request, res: Response) {
 export async function bulkSaveTables(req: Request, res: Response) {
   const id = paramId(req);
   await loadEventForManager(req, id);
-  const { tables } = parse(tablesBulkSchema, req.body);
+  const { tables, floors: floorZones } = parse(tablesBulkSchema, req.body);
 
   const floors = await prisma.eventFloor.findMany({ where: { eventId: id } });
   const floorById = new Map(floors.map((f) => [f.id, f]));
+  floorZones?.forEach((f, index) => {
+    if (!floorById.has(f.id)) throw badRequest(`Piso ${index + 1}: no pertenece a este evento`);
+  });
   const floorByIndex = new Map(floors.map((f) => [f.floorIndex, f]));
   const existing = await prisma.clubTable.findMany({
     where: { eventId: id },
@@ -137,6 +140,10 @@ export async function bulkSaveTables(req: Request, res: Response) {
   }
 
   await prisma.$transaction(async (tx) => {
+    // Sectores: solo se tocan los pisos que vienen en el body (sin `floors`, quedan como estaban).
+    for (const f of floorZones ?? []) {
+      await tx.eventFloor.update({ where: { id: f.id }, data: { zones: f.zones } });
+    }
     if (toDelete.length) await tx.clubTable.deleteMany({ where: { id: { in: toDelete.map((t) => t.id) } } });
     for (const t of resolved) {
       const data = {
@@ -154,6 +161,9 @@ export async function bulkSaveTables(req: Request, res: Response) {
     }
   });
 
-  const saved = await prisma.clubTable.findMany({ where: { eventId: id }, orderBy: { label: "asc" } });
-  res.json({ tables: saved, deleted: toDelete.length });
+  const [saved, savedFloors] = await Promise.all([
+    prisma.clubTable.findMany({ where: { eventId: id }, orderBy: { label: "asc" } }),
+    prisma.eventFloor.findMany({ where: { eventId: id }, orderBy: { floorIndex: "asc" } }),
+  ]);
+  res.json({ tables: saved, floors: savedFloors, deleted: toDelete.length });
 }

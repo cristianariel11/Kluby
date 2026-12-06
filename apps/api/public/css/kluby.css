@@ -1011,20 +1011,59 @@ input[type="range"] {
   background: rgba(8, 7, 13, 0.45);
 }
 
-.map-stage-label {
+/* Sectores (PISTA, BARRA, DJ...): debajo de las mesas; en la vista del cliente no reciben toques. */
+.map-zone {
   position: absolute;
-  top: 10px;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 4px 14px;
-  border-radius: 999px;
-  background: rgba(139, 92, 246, 0.2);
-  border: 1px solid rgba(139, 92, 246, 0.4);
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.15em;
-  color: #c4b5fd;
   z-index: 1;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 10px;
+  border: 1.5px dashed color-mix(in srgb, var(--zone-color) 70%, transparent);
+  background: color-mix(in srgb, var(--zone-color) 14%, transparent);
+  pointer-events: none;
+  container-type: size;
+}
+
+.map-canvas.has-bg .map-zone {
+  background: color-mix(in srgb, var(--zone-color) 22%, rgba(8, 7, 13, 0.35));
+}
+
+.map-zone-name {
+  max-width: 100%;
+  padding: 0 4px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: clamp(0.55rem, 1.6vw, 0.72rem);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--zone-color) 75%, #fff);
+}
+
+/* Sectores angostos: letra más chica y sin espaciado para que entre el nombre. */
+@container (max-width: 72px) {
+  .map-zone-name {
+    font-size: 0.55rem;
+    letter-spacing: 0;
+  }
+}
+
+/* Sectores angostos y altos (una barra lateral): nombre en vertical. */
+@container (max-width: 64px) and (min-height: 90px) {
+  .map-zone-name {
+    writing-mode: vertical-rl;
+    max-height: 100%;
+    max-width: none;
+  }
+}
+
+/* Sectores muy chicos: se oculta el nombre antes que tapar las mesas. */
+@container (max-height: 18px) or (max-width: 28px) {
+  .map-zone-name {
+    display: none;
+  }
 }
 
 .map-table {
@@ -2368,6 +2407,90 @@ html.is-guarding body {
 
 .designer .map-canvas.has-bg {
   background-size: cover;
+}
+
+.designer .map-zone {
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+}
+
+.designer .map-zone.is-selected {
+  border-style: solid;
+  border-color: var(--zone-color);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--zone-color) 35%, transparent);
+  overflow: visible;
+}
+
+.designer .map-zone.is-dragging {
+  cursor: grabbing;
+  opacity: 0.85;
+}
+
+.map-zone-handle {
+  /* Dentro del sector: si el sector toca el borde del mapa, el tirador sigue visible y tocable. */
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--zone-color);
+  border: 3px solid #0b0a12;
+  cursor: nwse-resize;
+  touch-action: none;
+}
+
+.map-zone-handle::after {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border-right: 2px solid #0b0a12;
+  border-bottom: 2px solid #0b0a12;
+}
+
+.zone-preview {
+  aspect-ratio: 4 / 3;
+  pointer-events: none;
+}
+
+.zone-preview .map-zone-name {
+  font-size: 0.5rem;
+}
+
+.zone-preview-dot {
+  position: absolute;
+  z-index: 2;
+  width: 7%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 1.5px solid var(--violet-2);
+  background: rgba(139, 92, 246, 0.3);
+}
+
+.template-grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+}
+
+.template-card {
+  text-align: left;
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border-strong);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.template-card:hover,
+.template-card:focus-visible {
+  border-color: var(--violet-2);
+  box-shadow: 0 0 12px var(--violet-glow);
 }
 
 .designer .map-table {

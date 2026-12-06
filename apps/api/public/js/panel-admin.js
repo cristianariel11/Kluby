@@ -24,6 +24,7 @@ import {
   withLoading,
   ZONES,
 } from "./kluby-ui.js";
+import { clampZone, FLOOR_TEMPLATES, MAX_ZONES_PER_FLOOR, newZoneId, ZONE_KINDS, zonesHtml } from "./floor-zones.js";
 import { arDateKey, csvNumber, downloadCsv, guardPage, loadMyClubs, loadScript, pickOperatingEvent, remember, renderUserMenu } from "./portal.js";
 
 const CHART_JS = "https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js";
@@ -880,11 +881,15 @@ async function renderFloorsAndDesigner(box, event) {
     posY: Number(t.posY),
     locked: Boolean(t.status && t.status !== "AVAILABLE"),
   });
+  const zonesByFloor = (floors) => Object.fromEntries(floors.map((f) => [f.id, (Array.isArray(f.zones) ? f.zones : []).map((z) => ({ ...z }))]));
   const d = {
     floors: floorsRes.floors,
     tables: [...tablesRes.floors.flatMap((f) => f.tables), ...(tablesRes.unassignedTables ?? [])].map(toLocal),
+    // Sectores por piso: { [floorId]: [{ id, kind, name, x, y, w, h }] } en % del lienzo.
+    zones: zonesByFloor(floorsRes.floors),
     floorId: null,
-    selected: null,
+    selected: null, // key de la mesa seleccionada
+    selectedZone: null, // id del sector seleccionado (excluyente con `selected`)
     dirty: false,
   };
   d.floorId = d.floors[0]?.id ?? null;
@@ -899,7 +904,7 @@ async function renderFloorsAndDesigner(box, event) {
 
   box.innerHTML = `
     <section class="card" style="margin-bottom:14px">
-      <div class="row-between"><h3 style="margin:0">Pisos <span class="muted small">(${d.floors.length}/${MAX_FLOORS})</span></h3><button class="btn btn-primary btn-sm" data-add-floor>＋ Agregar piso</button></div>
+      <div class="row-between" style="flex-wrap:wrap;gap:8px"><h3 style="margin:0">Pisos <span class="muted small">(${d.floors.length}/${MAX_FLOORS})</span></h3><div class="row" style="gap:6px"><button class="btn btn-ghost btn-sm" data-copy-layout>Copiar mapa de otro evento</button><button class="btn btn-primary btn-sm" data-add-floor>＋ Agregar piso</button></div></div>
       <div class="grid grid-3" style="margin-top:12px" data-floors></div>
     </section>
     <div class="designer-layout designer">
@@ -908,13 +913,14 @@ async function renderFloorsAndDesigner(box, event) {
           <div class="segmented floor-tabs" data-floor-tabs></div>
           <span class="small" data-dirty></span>
         </div>
-        <div class="map-canvas" data-canvas tabindex="0" aria-label="Lienzo del mapa de mesas"><span class="map-stage-label">ESCENARIO</span></div>
-        <div class="row" style="margin-top:12px">
+        <div class="map-canvas" data-canvas tabindex="0" aria-label="Lienzo del mapa de mesas"></div>
+        <div class="row" style="margin-top:12px;flex-wrap:wrap">
           <button class="btn btn-ghost" data-add-table>＋ Agregar mesa</button>
+          <button class="btn btn-ghost" data-add-zone>＋ Agregar sector</button>
           <button class="btn btn-gold grow" data-save>Guardar layout</button>
           <button class="btn btn-ghost btn-sm" data-discard>Descartar cambios</button>
         </div>
-        <p class="tiny muted" style="margin-top:8px">Arrastrá las mesas con el mouse o el dedo. Tocá una para editarla; con una seleccionada, las flechas del teclado la mueven. 🔒 = mesa con reserva activa: se puede mover, pero no eliminar.</p>
+        <p class="tiny muted" style="margin-top:8px">Arrastrá las mesas y los sectores con el mouse o el dedo. Tocá uno para editarlo; con uno seleccionado, las flechas del teclado lo mueven. Para agrandar o achicar un sector, seleccionalo y arrastrá el círculo de la esquina. 🔒 = mesa con reserva activa: se puede mover, pero no eliminar.</p>
       </section>
       <aside class="card" data-editor></aside>
     </div>`;
@@ -941,12 +947,13 @@ async function renderFloorsAndDesigner(box, event) {
               <div class="floor-thumb" style="${f.backgroundImage ? `background-image:url('${escapeHtml(assetSrc(f.backgroundImage))}')` : ""}">${f.backgroundImage ? "" : f.floorIndex}</div>
               <div class="stack" style="gap:6px;min-width:0">
                 <input class="input" data-floor-name value="${escapeHtml(f.name)}" maxlength="60" aria-label="Nombre del piso ${f.floorIndex}" />
-                <div class="row" style="gap:4px">
+                <div class="row" style="gap:4px;flex-wrap:wrap">
+                  <button class="btn btn-ghost btn-sm" data-floor-template>Usar plantilla</button>
                   <button class="btn btn-ghost btn-sm" data-floor-bg>${f.backgroundImage ? "Cambiar plano" : "Subir plano"}</button>
                   ${f.backgroundImage ? '<button class="btn btn-ghost btn-sm" data-floor-bg-remove>Quitar plano</button>' : ""}
                   <button class="btn btn-ghost btn-sm" data-floor-delete aria-label="Eliminar piso">🗑</button>
                 </div>
-                <span class="tiny muted">Piso ${f.floorIndex} · ${d.tables.filter((t) => t.floorId === f.id).length} mesas</span>
+                <span class="tiny muted">Piso ${f.floorIndex} · ${d.tables.filter((t) => t.floorId === f.id).length} mesas · ${(d.zones[f.id] ?? []).length} sectores</span>
               </div>
             </div>`,
           )
@@ -964,8 +971,9 @@ async function renderFloorsAndDesigner(box, event) {
     const floor = currentFloor();
     canvas.classList.toggle("has-bg", Boolean(floor?.backgroundImage));
     canvas.style.backgroundImage = floor?.backgroundImage ? `url("${assetSrc(floor.backgroundImage)}")` : "";
-    $$(".map-table", canvas).forEach((el) => el.remove());
+    $$(".map-table, .map-zone", canvas).forEach((el) => el.remove());
     if (!floor) return;
+    canvas.insertAdjacentHTML("beforeend", zonesHtml(d.zones[floor.id] ?? [], { selectedId: d.selectedZone, interactive: true }));
     canvas.insertAdjacentHTML(
       "beforeend",
       d.tables
@@ -980,6 +988,8 @@ async function renderFloorsAndDesigner(box, event) {
 
   const renderEditor = () => {
     const editor = $("[data-editor]", box);
+    const zone = currentZone();
+    if (zone) return renderZoneEditor(editor, zone);
     const t = d.tables.find((x) => x.key === d.selected);
     if (!t) {
       const onFloor = d.tables.filter((x) => x.floorId === d.floorId);
@@ -988,6 +998,7 @@ async function renderFloorsAndDesigner(box, event) {
         <p class="muted small">Seleccioná una mesa del lienzo para editar sus propiedades, o agregá una nueva.</p>
         <dl class="kv">
           <dt>Mesas en este piso</dt><dd>${onFloor.length}</dd>
+          <dt>Sectores en este piso</dt><dd>${(d.zones[d.floorId] ?? []).length}</dd>
           <dt>Capacidad total</dt><dd>${onFloor.reduce((a, x) => a + Number(x.capacity || 0), 0)} personas</dd>
           <dt>Valor total</dt><dd>${formatARS(onFloor.reduce((a, x) => a + Number(x.price || 0), 0))}</dd>
           <dt>Mesas del evento</dt><dd>${d.tables.length}</dd>
@@ -1047,8 +1058,96 @@ async function renderFloorsAndDesigner(box, event) {
 
   const select = (key) => {
     d.selected = key;
-    $$(".map-table", canvas).forEach((el) => el.classList.toggle("is-selected", el.dataset.key === key));
+    d.selectedZone = null;
+    syncZoneSelection();
     renderEditor();
+  };
+
+  // ── Sectores (PISTA, BARRA, DJ...) ──
+  const floorZones = () => (d.zones[d.floorId] ??= []);
+  const currentZone = () => (d.selectedZone ? floorZones().find((z) => z.id === d.selectedZone) ?? null : null);
+
+  // Actualiza la selección sin redibujar el lienzo: rehacer el DOM justo después de soltar
+  // (con el puntero capturado por el nodo viejo) deja al navegador sin entregar el próximo toque.
+  const syncZoneSelection = () => {
+    $$(".map-zone", canvas).forEach((el) => {
+      const on = el.dataset.zone === d.selectedZone;
+      el.classList.toggle("is-selected", on);
+      const handle = el.querySelector("[data-zone-handle]");
+      if (on && !handle) el.insertAdjacentHTML("beforeend", '<span class="map-zone-handle" data-zone-handle aria-label="Cambiar tamaño"></span>');
+      if (!on && handle) handle.remove();
+    });
+    $$(".map-table", canvas).forEach((el) => el.classList.toggle("is-selected", el.dataset.key === d.selected));
+  };
+
+  const selectZone = (id) => {
+    d.selectedZone = id;
+    d.selected = null;
+    syncZoneSelection();
+    renderEditor();
+  };
+
+  const placeZoneNode = (zone) => {
+    const node = canvas.querySelector(`[data-zone="${CSS.escape(zone.id)}"]`);
+    if (!node) return;
+    Object.assign(node.style, { left: `${zone.x}%`, top: `${zone.y}%`, width: `${zone.w}%`, height: `${zone.h}%` });
+  };
+
+  const addZone = (base = null) => {
+    if (!d.floorId) return toast("Primero agregá un piso", "warning");
+    if (floorZones().length >= MAX_ZONES_PER_FLOOR) return toast(`Máximo ${MAX_ZONES_PER_FLOOR} sectores por piso`, "warning");
+    const zone = clampZone(
+      base
+        ? { ...base, id: newZoneId(), x: base.x + 4, y: base.y + 4 }
+        : { id: newZoneId(), kind: "OTRO", name: ZONE_KINDS.OTRO.label, x: 40, y: 40, w: 20, h: 15 },
+    );
+    floorZones().push(zone);
+    markDirty();
+    renderFloors();
+    selectZone(zone.id);
+  };
+
+  const deleteZone = (id) => {
+    d.zones[d.floorId] = floorZones().filter((z) => z.id !== id);
+    d.selectedZone = null;
+    markDirty();
+    renderFloors();
+    renderCanvas();
+    renderEditor();
+  };
+
+  const renderZoneEditor = (editor, zone) => {
+    editor.innerHTML = `
+      <div class="row-between"><h3 style="margin:0">Sector</h3><span class="badge badge-violet">${ZONE_KINDS[zone.kind]?.icon ?? ""} ${escapeHtml(ZONE_KINDS[zone.kind]?.label ?? "")}</span></div>
+      <form class="stack" style="margin-top:12px" data-zone-form>
+        <label class="field"><span>Nombre</span><input name="name" maxlength="30" value="${escapeHtml(zone.name)}" required /></label>
+        <label class="field"><span>Tipo</span><select name="kind">${Object.entries(ZONE_KINDS)
+          .map(([k, v]) => `<option value="${k}" ${k === zone.kind ? "selected" : ""}>${v.icon} ${escapeHtml(v.label)}</option>`)
+          .join("")}</select></label>
+        <p class="tiny muted">Movelo arrastrándolo; cambiá el tamaño con el círculo de la esquina inferior derecha.</p>
+        <div class="row">
+          <button type="button" class="btn btn-ghost btn-sm" data-zone-duplicate>Duplicar</button>
+          <button type="button" class="btn btn-danger btn-sm" data-zone-delete>Eliminar sector</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-deselect>Listo</button>
+        </div>
+      </form>`;
+    const form = $("[data-zone-form]", editor);
+    form.addEventListener("input", (e) => {
+      if (e.target.name !== "name") return;
+      zone.name = e.target.value;
+      const label = canvas.querySelector(`[data-zone="${CSS.escape(zone.id)}"] .map-zone-name`);
+      if (label) label.textContent = zone.name;
+      markDirty();
+    });
+    form.elements.kind.addEventListener("change", (e) => {
+      // Si el nombre seguía siendo el del tipo anterior, se actualiza al nuevo.
+      if (zone.name.trim() === (ZONE_KINDS[zone.kind]?.label ?? "")) zone.name = ZONE_KINDS[e.target.value].label;
+      zone.kind = e.target.value;
+      markDirty();
+      renderCanvas();
+      renderEditor();
+    });
+    form.addEventListener("submit", (e) => e.preventDefault());
   };
 
   const nextLabel = () => {
@@ -1093,7 +1192,36 @@ async function renderFloorsAndDesigner(box, event) {
   canvas.addEventListener("pointerdown", (e) => {
     const el = e.target.closest(".map-table");
     if (!el) {
-      if (e.target === canvas || e.target.classList.contains("map-stage-label")) select(null);
+      const zoneEl = e.target.closest(".map-zone");
+      if (!zoneEl) {
+        if (e.target === canvas) select(null);
+        return;
+      }
+      // Sector: el tirador redimensiona; el resto del sector lo mueve.
+      e.preventDefault();
+      const zone = floorZones().find((z) => z.id === zoneEl.dataset.zone);
+      if (!zone) return;
+      const rect = canvas.getBoundingClientRect();
+      const px = ((e.clientX - rect.left) / rect.width) * 100;
+      const py = ((e.clientY - rect.top) / rect.height) * 100;
+      drag = {
+        zone,
+        el: zoneEl,
+        mode: e.target.closest("[data-zone-handle]") ? "resize" : "move",
+        x: e.clientX,
+        y: e.clientY,
+        // Para mover: distancia del puntero a la esquina; para redimensionar: tamaño inicial.
+        offX: px - zone.x,
+        offY: py - zone.y,
+        startW: zone.w,
+        startH: zone.h,
+        startPx: px,
+        startPy: py,
+        moved: false,
+        rect,
+      };
+      zoneEl.setPointerCapture(e.pointerId);
+      zoneEl.classList.add("is-dragging");
       return;
     }
     e.preventDefault();
@@ -1106,6 +1234,17 @@ async function renderFloorsAndDesigner(box, event) {
     if (!drag) return;
     if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 4) return;
     drag.moved = true;
+    if (drag.zone) {
+      const px = ((e.clientX - drag.rect.left) / drag.rect.width) * 100;
+      const py = ((e.clientY - drag.rect.top) / drag.rect.height) * 100;
+      const next =
+        drag.mode === "resize"
+          ? clampZone({ ...drag.zone, w: Math.min(100 - drag.zone.x, drag.startW + px - drag.startPx), h: Math.min(100 - drag.zone.y, drag.startH + py - drag.startPy) })
+          : clampZone({ ...drag.zone, x: px - drag.offX, y: py - drag.offY });
+      Object.assign(drag.zone, { x: next.x, y: next.y, w: next.w, h: next.h });
+      placeZoneNode(drag.zone);
+      return;
+    }
     const x = Math.min(97, Math.max(3, ((e.clientX - drag.rect.left) / drag.rect.width) * 100));
     const y = Math.min(97, Math.max(3, ((e.clientY - drag.rect.top) / drag.rect.height) * 100));
     drag.t.posX = Math.round(x * 10) / 10;
@@ -1117,6 +1256,12 @@ async function renderFloorsAndDesigner(box, event) {
     if (!drag) return;
     drag.el.classList.remove("is-dragging");
     if (drag.moved) markDirty();
+    if (drag.zone) {
+      const id = drag.zone.id;
+      drag = null;
+      if (id !== d.selectedZone) selectZone(id);
+      return;
+    }
     const key = drag.t.key;
     drag = null;
     select(key);
@@ -1124,10 +1269,24 @@ async function renderFloorsAndDesigner(box, event) {
   canvas.addEventListener("pointerup", endDrag);
   canvas.addEventListener("pointercancel", endDrag);
   canvas.addEventListener("keydown", (e) => {
-    const t = d.tables.find((x) => x.key === d.selected);
-    if (!t) return;
     const step = e.shiftKey ? 5 : 1;
     const moves = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+    const zone = currentZone();
+    if (zone) {
+      if (moves[e.key]) {
+        e.preventDefault();
+        Object.assign(zone, clampZone({ ...zone, x: zone.x + moves[e.key][0], y: zone.y + moves[e.key][1] }));
+        placeZoneNode(zone);
+        markDirty();
+      }
+      if ((e.key === "Delete" || e.key === "Backspace") && document.activeElement === canvas) {
+        e.preventDefault();
+        deleteZone(zone.id);
+      }
+      return;
+    }
+    const t = d.tables.find((x) => x.key === d.selected);
+    if (!t) return;
     if (moves[e.key]) {
       e.preventDefault();
       t.posX = Math.min(97, Math.max(3, t.posX + moves[e.key][0]));
@@ -1150,8 +1309,10 @@ async function renderFloorsAndDesigner(box, event) {
     const [fr, tr] = await Promise.all([api.get(`/api/events/${event.id}/floors`), api.get(`/api/events/${event.id}/tables`)]);
     d.floors = fr.floors;
     d.tables = [...tr.floors.flatMap((f) => f.tables), ...(tr.unassignedTables ?? [])].map(toLocal);
+    d.zones = zonesByFloor(fr.floors);
     if (!d.floors.some((f) => f.id === d.floorId)) d.floorId = d.floors[0]?.id ?? null;
     d.selected = null;
+    d.selectedZone = null;
     d.dirty = false;
     renderAll();
   };
@@ -1168,6 +1329,7 @@ async function renderFloorsAndDesigner(box, event) {
     const keys = d.tables.map((t) => `${t.floorId}|${String(t.label).trim().toLowerCase()}`);
     const dup = keys.find((k, i) => keys.indexOf(k) !== i);
     if (dup) problems.push(`Hay dos mesas "${dup.split("|")[1]}" en el mismo piso`);
+    if (Object.values(d.zones).some((zones) => zones.some((z) => !String(z.name).trim()))) problems.push("Hay un sector sin nombre");
     if (problems.length) return toast(problems[0], "warning", 5000);
 
     await withLoading(btn, async () => {
@@ -1183,7 +1345,14 @@ async function renderFloorsAndDesigner(box, event) {
           posX: Math.round(Number(t.posX) * 10) / 10,
           posY: Math.round(Number(t.posY) * 10) / 10,
         }));
-        const res = await api.post(`/api/events/${event.id}/tables/bulk`, { tables: payload });
+        const floors = d.floors.map((f) => ({
+          id: f.id,
+          zones: (d.zones[f.id] ?? []).map((z) => {
+            const { id, kind, name, x, y, w, h } = clampZone(z);
+            return { id, kind, name: String(name).trim(), x, y, w, h };
+          }),
+        }));
+        const res = await api.post(`/api/events/${event.id}/tables/bulk`, { tables: payload, floors });
         toast(`Layout guardado: ${res.tables.length} mesas${res.deleted ? `, ${res.deleted} eliminadas` : ""}`, "success");
         await reloadFromServer();
       } catch (error) {
@@ -1193,17 +1362,140 @@ async function renderFloorsAndDesigner(box, event) {
     });
   };
 
+  // ── Plantillas de sectores ──
+  const templatePreview = (tpl) =>
+    `<div class="map-canvas zone-preview">${zonesHtml(tpl.zones)}${tpl.tables
+      .map((t) => `<i class="zone-preview-dot" style="left:${t.posX}%;top:${t.posY}%"></i>`)
+      .join("")}</div>`;
+
+  const openTemplatePicker = (floor) => {
+    const hasTables = d.tables.some((t) => t.floorId === floor.id);
+    const modal = openModal({
+      title: `Plantilla para ${floor.name}`,
+      size: "lg",
+      content: `
+        <p class="muted small">Elegí una base y después mové, agrandá o renombrá cada sector para que se parezca a tu boliche.</p>
+        <label class="row" style="gap:8px;margin:10px 0">
+          <input type="checkbox" data-tpl-tables ${hasTables ? "disabled" : "checked"} />
+          <span>Agregar mesas sugeridas${hasTables ? ' <span class="muted small">(este piso ya tiene mesas)</span>' : ""}</span>
+        </label>
+        <div class="template-grid">
+          ${FLOOR_TEMPLATES.map(
+            (tpl) => `<button type="button" class="template-card" data-tpl="${tpl.id}">
+              ${templatePreview(tpl)}
+              <strong>${escapeHtml(tpl.name)}</strong>
+              <span class="muted small">${escapeHtml(tpl.description)}</span>
+            </button>`,
+          ).join("")}
+        </div>`,
+    });
+    modal.body.addEventListener("click", async (e) => {
+      const card = e.target.closest("[data-tpl]");
+      if (!card) return;
+      const tpl = FLOOR_TEMPLATES.find((x) => x.id === card.dataset.tpl);
+      const withTables = $("[data-tpl-tables]", modal.body).checked && !hasTables;
+      if ((d.zones[floor.id] ?? []).length) {
+        const ok = await confirmDialog({
+          title: "Reemplazar sectores",
+          message: `<p>Esto reemplaza los sectores de <strong>${escapeHtml(floor.name)}</strong>. ¿Seguimos?</p>`,
+          confirmText: "Usar plantilla",
+        });
+        if (!ok) return;
+      }
+      applyTemplate(floor, tpl, withTables);
+      modal.close();
+    });
+  };
+
+  const applyTemplate = (floor, tpl, withTables) => {
+    d.zones[floor.id] = tpl.zones.map((z) => clampZone({ ...z, id: newZoneId() }));
+    if (withTables) {
+      for (const s of tpl.tables) {
+        d.tables.push({
+          key: `k${++keySeq}`,
+          id: null,
+          floorId: floor.id,
+          label: s.label,
+          capacity: s.capacity,
+          price: 100000,
+          depositPercent: 20,
+          consumptionPercent: 100,
+          posX: s.posX,
+          posY: s.posY,
+          locked: false,
+        });
+      }
+    }
+    d.floorId = floor.id;
+    d.selected = null;
+    d.selectedZone = null;
+    markDirty();
+    renderAll();
+    toast(`Plantilla "${tpl.name}" aplicada. Guardá el layout para conservarla.`, "success", 5000);
+  };
+
+  // ── Copiar el mapa de otro evento del boliche ──
+  const openCopyLayout = async () => {
+    const modal = openModal({ title: "Copiar mapa de otro evento", size: "md", content: skeleton(3) });
+    let sources;
+    try {
+      sources = (await api.get(`/api/events/${event.id}/layout/sources`)).events;
+    } catch (error) {
+      modal.close();
+      return toastError(error);
+    }
+    modal.body.innerHTML = sources.length
+      ? `<p class="muted small">Se copian los pisos, el plano, los sectores y las mesas. Reemplaza el mapa actual de este evento.</p>
+         <div class="stack" style="margin-top:10px">${sources
+           .map(
+             (s) => `<div class="list-item row-between">
+               <div><strong>${escapeHtml(s.name)}</strong><br /><span class="muted small">${escapeHtml(formatDay(s.date))} · ${s.floorsCount} piso${s.floorsCount === 1 ? "" : "s"} · ${s.tablesCount} mesas · ${s.zonesCount} sectores</span></div>
+               <button class="btn btn-primary btn-sm" data-copy-from="${s.id}">Copiar</button>
+             </div>`,
+           )
+           .join("")}</div>`
+      : emptyState("No hay otros eventos de este boliche con mapa", "Cuando armes el mapa de un evento, lo vas a poder copiar desde acá.");
+    modal.body.addEventListener("click", async (e) => {
+      const btn = e.target.closest("[data-copy-from]");
+      if (!btn) return;
+      const source = sources.find((s) => s.id === btn.dataset.copyFrom);
+      const ok = await confirmDialog({
+        title: "Reemplazar el mapa",
+        message: `<p>Se reemplaza el mapa de este evento por el de <strong>${escapeHtml(source.name)}</strong>.${d.dirty ? " <strong>Tenés cambios sin guardar que se van a perder.</strong>" : ""}</p>`,
+        confirmText: "Copiar mapa",
+        danger: d.dirty,
+      });
+      if (!ok) return;
+      await withLoading(btn, async () => {
+        try {
+          await api.post(`/api/events/${event.id}/layout/copy`, { sourceEventId: source.id });
+          modal.close();
+          toast(`Mapa copiado de ${source.name}`, "success");
+          d.floorId = null;
+          await reloadFromServer();
+        } catch (error) {
+          toast(error.message, "error", 7000);
+        }
+      });
+    });
+  };
+
   box.addEventListener("click", async (e) => {
     const floorTab = e.target.closest("[data-floor-tab]");
     if (floorTab) {
       d.floorId = floorTab.dataset.floorTab;
       d.selected = null;
+      d.selectedZone = null;
       renderFloorTabs();
       renderCanvas();
       renderEditor();
       return;
     }
     if (e.target.closest("[data-add-table]")) return addTable();
+    if (e.target.closest("[data-add-zone]")) return addZone();
+    if (e.target.closest("[data-zone-duplicate]")) return addZone(currentZone());
+    if (e.target.closest("[data-zone-delete]")) return d.selectedZone && deleteZone(d.selectedZone);
+    if (e.target.closest("[data-copy-layout]")) return openCopyLayout();
     if (e.target.closest("[data-duplicate]")) return addTable(d.tables.find((t) => t.key === d.selected));
     if (e.target.closest("[data-deselect]")) return select(null);
     if (e.target.closest("[data-delete-table]")) {
@@ -1242,7 +1534,10 @@ async function renderFloorsAndDesigner(box, event) {
             const { floor } = await api.post(`/api/events/${event.id}/floors`, { name });
             d.floors.push(floor);
             d.floors.sort((a, b) => a.floorIndex - b.floorIndex);
+            d.zones[floor.id] = [];
             d.floorId = floor.id;
+            d.selected = null;
+            d.selectedZone = null;
             modal.close();
             toast(`Piso ${floor.floorIndex} agregado`, "success");
             renderAll();
@@ -1256,6 +1551,7 @@ async function renderFloorsAndDesigner(box, event) {
     const card = e.target.closest("[data-floor]");
     if (!card) return;
     const floor = d.floors.find((f) => f.id === card.dataset.floor);
+    if (e.target.closest("[data-floor-template]")) return openTemplatePicker(floor);
     if (e.target.closest("[data-floor-bg]")) {
       const dataUrl = await openImageCropper({ aspect: 4 / 3, outputWidth: 1400, title: `Plano de ${floor.name} (4:3)` });
       if (!dataUrl) return;

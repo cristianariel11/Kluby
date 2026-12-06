@@ -214,6 +214,8 @@ model EventFloor {
   floorIndex      Int
   name            String
   backgroundImage String?
+  /// Sectores dibujados del piso (PISTA, BARRA, DJ...): [{ id, kind, name, x, y, w, h }] en % del lienzo.
+  zones           Json        @default("[]")
   tables          ClubTable[]
 
   @@unique([eventId, floorIndex])
