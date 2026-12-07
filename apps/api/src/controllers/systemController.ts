@@ -3,7 +3,13 @@ import { HttpError } from "../lib/http.js";
 import { prisma } from "../lib/prisma.js";
 import { PLANS } from "../services/commissionService.js";
 import { LOYALTY_RULES } from "../services/loyaltyService.js";
-import { handleMercadoPagoPayment, isMercadoPagoEnabled, verifyMercadoPagoSignature } from "../services/paymentService.js";
+import { authUser } from "../middlewares/auth.js";
+import {
+  handleMercadoPagoPayment,
+  isMercadoPagoEnabled,
+  reconcilePendingPaymentsForUser,
+  verifyMercadoPagoSignature,
+} from "../services/paymentService.js";
 import { runReservationMaintenance } from "../services/reservationJobs.js";
 
 export async function health(_req: Request, res: Response) {
@@ -77,11 +83,15 @@ export async function mercadoPagoWebhook(req: Request, res: Response) {
  * Así la reserva se confirma aunque el webhook se demore o no llegue.
  */
 export async function syncMercadoPagoPayment(req: Request, res: Response) {
-  if (!isMercadoPagoEnabled()) throw new HttpError(503, "Mercado Pago no está configurado");
+  if (!isMercadoPagoEnabled()) {
+    res.json({ ignored: true, reason: "Mercado Pago no está configurado" });
+    return;
+  }
   const mpPaymentId = String((req.body as { mpPaymentId?: unknown } | undefined)?.mpPaymentId ?? "");
-  if (!/^\d{1,20}$/.test(mpPaymentId)) throw new HttpError(400, "payment_id inválido");
+  if (mpPaymentId && !/^\d{1,20}$/.test(mpPaymentId)) throw new HttpError(400, "payment_id inválido");
   try {
-    res.json(await handleMercadoPagoPayment(mpPaymentId));
+    // Sin payment_id (botón "Actualizar"): se revisan los pagos pendientes del usuario.
+    res.json(mpPaymentId ? await handleMercadoPagoPayment(mpPaymentId) : await reconcilePendingPaymentsForUser(authUser(req).id));
   } catch (error) {
     if (error instanceof HttpError) throw error;
     console.error("Error sincronizando pago de Mercado Pago", error);

@@ -1357,8 +1357,15 @@ async function renderProfile(tab) {
 document.addEventListener("click", (e) => {
   const r = e.target.closest("[data-refresh]");
   if (!r) return;
-  if (r.dataset.refresh === "mis-mesas") renderMyTables();
-  if (r.dataset.refresh === "mesas-abiertas") renderOpenTables();
+  if (r.dataset.refresh === "mis-mesas") {
+    withLoading(r, async () => {
+      // Antes de releer, se le pide al servidor que revise en Mercado Pago los pagos que siguen pendientes.
+      const sync = await api.post("/api/payments/mercadopago/sync", {}).catch(() => null);
+      await renderMyTables();
+      toast(sync?.updated ? "¡Listo! Encontramos pagos acreditados y actualizamos tus mesas." : "Mesas actualizadas", "success");
+    });
+  }
+  if (r.dataset.refresh === "mesas-abiertas") withLoading(r, () => renderOpenTables());
 });
 
 // ═════════════════════════════ Vuelta de Mercado Pago ═════════════════════════════

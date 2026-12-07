@@ -435,6 +435,39 @@ export async function handleMercadoPagoPayment(mpPaymentId: string) {
   return { ok: true, status: payment.status, mpStatus: mp.status };
 }
 
+/**
+ * Revisa en Mercado Pago los pagos PENDING recientes del usuario (como anfitrión o invitado) y aplica
+ * los que ya se aprobaron o rechazaron. Respaldo del webhook para el botón "Actualizar" de Mis Mesas.
+ * La preferencia lleva external_reference = id del Payment, así que se busca por ese valor.
+ */
+export async function reconcilePendingPaymentsForUser(userId: string) {
+  const pending = await prisma.payment.findMany({
+    where: {
+      provider: "MERCADOPAGO",
+      status: "PENDING",
+      createdAt: { gte: new Date(Date.now() - 48 * 60 * 60 * 1000) },
+      OR: [{ reservation: { userId } }, { guest: { userId } }],
+    },
+    orderBy: { createdAt: "desc" },
+    take: 10,
+  });
+  let updated = 0;
+  for (const payment of pending) {
+    try {
+      const search = await mpFetch<{ results: MpPayment[] }>(
+        `/v1/payments/search?external_reference=${payment.id}&sort=date_created&criteria=desc`,
+      );
+      const mp = search.results.find((r) => r.status === "approved") ?? search.results[0];
+      if (!mp) continue;
+      const result = await handleMercadoPagoPayment(String(mp.id));
+      if ("status" in result && result.status !== "PENDING") updated++;
+    } catch (error) {
+      console.error("No se pudo revisar un pago pendiente en Mercado Pago", { paymentId: payment.id, error });
+    }
+  }
+  return { checked: pending.length, updated };
+}
+
 // ───────────── Reintegros ─────────────
 
 export type PlannedRefund = { payment: Payment; percent: number; amount: ReturnType<typeof round2> };
