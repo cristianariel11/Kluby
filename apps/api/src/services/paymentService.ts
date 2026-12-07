@@ -29,6 +29,12 @@ const MP_API = "https://api.mercadopago.com";
 
 export const isMercadoPagoEnabled = () => Boolean(process.env.MP_ACCESS_TOKEN);
 const isSandbox = () => (process.env.MP_SANDBOX ?? "true").toLowerCase() !== "false";
+/**
+ * sandbox_init_point solo sirve para los tokens viejos "TEST-...". Las credenciales de prueba
+ * actuales son "APP_USR-..." de un usuario vendedor de prueba: se prueban con init_point,
+ * entrando con una cuenta compradora de prueba (con sandbox_init_point da "algo anduvo mal").
+ */
+const useSandboxCheckoutUrl = () => isSandbox() && (process.env.MP_ACCESS_TOKEN ?? "").startsWith("TEST-");
 
 export const publicAppUrl = () => (process.env.PUBLIC_APP_URL ?? "http://localhost:3000").replace(/\/+$/, "");
 
@@ -169,7 +175,7 @@ export async function startPayment(input: StartPaymentInput): Promise<StartPayme
       payment: updated,
       status: "PENDING",
       preferenceId: preference.id,
-      checkoutUrl: isSandbox() ? preference.sandbox_init_point : preference.init_point,
+      checkoutUrl: useSandboxCheckoutUrl() ? preference.sandbox_init_point : preference.init_point,
     };
   } catch (error) {
     await prisma.payment.update({ where: { id: payment.id }, data: { status: "REJECTED" } });
