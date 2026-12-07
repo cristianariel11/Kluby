@@ -416,11 +416,21 @@ async function renderClubForm(box, mode) {
         ${
           mode === "create" && isSuper()
             ? `<div class="grid grid-2">
-                <label class="field"><span>Dueño</span><select name="ownerId"><option value="">Yo (super admin)</option>${owners
+                <label class="field"><span>Dueño</span><select name="ownerId"><option value="">Yo (super admin)</option><option value="__new__">＋ Crear nuevo dueño</option>${owners
                   .map((o) => `<option value="${o.id}">${escapeHtml(o.fullName)} · ${escapeHtml(o.email)}</option>`)
                   .join("")}</select></label>
                 <label class="field"><span>Plan inicial</span><select name="plan"><option value="BASIC">Básico (4%)</option><option value="PREMIUM">Premium (2%)</option></select></label>
-              </div>`
+              </div>
+              <fieldset class="card" style="padding:14px" data-new-owner hidden>
+                <legend class="field-label" style="padding:0 6px">Cuenta del nuevo dueño</legend>
+                <p class="tiny muted" style="margin-top:0">Se crea junto con el boliche. Pasale el email y la contraseña al dueño para que entre a su panel.</p>
+                <div class="grid grid-2">
+                  <label class="field"><span>Nombre y apellido</span><input name="ownerFullName" maxlength="120" autocomplete="off" /></label>
+                  <label class="field"><span>Teléfono</span><input name="ownerPhone" type="tel" maxlength="30" autocomplete="off" /></label>
+                  <label class="field"><span>Email</span><input name="ownerEmail" type="email" maxlength="200" autocomplete="off" /></label>
+                  <label class="field"><span>Contraseña (mín. 8)</span><input name="ownerPassword" type="text" minlength="8" maxlength="128" autocomplete="new-password" /></label>
+                </div>
+              </fieldset>`
             : mode === "create"
               ? '<p class="small muted">El plan inicial es el que elegiste al registrarte. Podés pasar a Premium cuando quieras.</p>'
               : ""
@@ -461,6 +471,11 @@ async function renderClubForm(box, mode) {
     </div>`;
 
   const form = $("[data-club-form]", box);
+  form.elements.ownerId?.addEventListener("change", (e) => {
+    const isNew = e.target.value === "__new__";
+    $("[data-new-owner]", form).hidden = !isNew;
+    if (isNew) form.elements.ownerFullName.focus();
+  });
 
   box.addEventListener("click", async (e) => {
     if (e.target.closest("[data-new-club]")) return renderClubForm(freshBox(box), "create");
@@ -548,13 +563,28 @@ async function renderClubForm(box, mode) {
     if (body.name.length < 2 || body.address.length < 3 || body.contact.length < 3 || !body.description) return toast("Completá nombre, dirección, contacto y descripción", "warning");
     if (!(body.pointValue > 0)) return toast("El valor del punto tiene que ser mayor a 0", "warning");
     if (mode === "create" && isSuper()) {
-      if (f.ownerId.value) body.ownerId = f.ownerId.value;
+      if (f.ownerId.value === "__new__") {
+        const newOwner = {
+          fullName: f.ownerFullName.value.trim(),
+          phone: f.ownerPhone.value.trim(),
+          email: f.ownerEmail.value.trim().toLowerCase(),
+          password: f.ownerPassword.value,
+        };
+        if (newOwner.fullName.length < 2) return toast("Ingresá el nombre del nuevo dueño", "warning");
+        if (newOwner.phone.length < 6) return toast("Ingresá un teléfono válido para el dueño", "warning");
+        if (!/^\S+@\S+\.\S+$/.test(newOwner.email)) return toast("Ingresá un email válido para el dueño", "warning");
+        if (newOwner.password.length < 8) return toast("La contraseña del dueño necesita al menos 8 caracteres", "warning");
+        body.newOwner = newOwner;
+      } else if (f.ownerId.value) {
+        body.ownerId = f.ownerId.value;
+      }
       body.plan = f.plan.value;
     }
     await withLoading(form.querySelector('[type="submit"]'), async () => {
       try {
-        const { club: saved } = mode === "edit" ? await api.patch(`/api/clubs/${club.id}`, body) : await api.post("/api/clubs", body);
-        toast(mode === "edit" ? "Cambios guardados" : `¡${saved.name} creado!`, "success");
+        const { club: saved, owner } = mode === "edit" ? await api.patch(`/api/clubs/${club.id}`, body) : await api.post("/api/clubs", body);
+        if (owner) toast(`¡${saved.name} creado! El dueño ya puede entrar con ${owner.email}`, "success", 8000);
+        else toast(mode === "edit" ? "Cambios guardados" : `¡${saved.name} creado!`, "success");
         await reloadClubs(saved.id);
         renderTab();
       } catch (error) {

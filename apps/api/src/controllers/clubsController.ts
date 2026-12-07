@@ -1,11 +1,12 @@
 import type { Request, Response } from "express";
 import type { Prisma } from "../generated/prisma/client.js";
-import { badRequest, forbidden, notFound, paramId, parse } from "../lib/http.js";
+import { badRequest, conflict, forbidden, notFound, paramId, parse } from "../lib/http.js";
 import { prisma } from "../lib/prisma.js";
 import { staffUserSelect } from "../lib/serializers.js";
 import { assertClubManager, authUser } from "../middlewares/auth.js";
 import { COMMISSION_RATES } from "../services/commissionService.js";
 import { notify } from "../services/notificationService.js";
+import { hashPassword } from "../utils/crypto.js";
 import { dec, round2 } from "../utils/money.js";
 import { DEFAULT_REFUND_POLICY, normalizeRefundPolicy } from "../utils/refundPolicy.js";
 import { arMidnight } from "../utils/time.js";
@@ -98,6 +99,13 @@ export async function myClubs(req: Request, res: Response) {
 export async function createClub(req: Request, res: Response) {
   const user = authUser(req);
   const input = parse(clubCreateSchema, req.body);
+  if (input.newOwner) {
+    if (user.role !== "SUPER_ADMIN") throw forbidden("Solo un super admin puede crear la cuenta de otro dueño");
+    if (input.ownerId) throw badRequest("Elegí un dueño existente o creá uno nuevo, no las dos cosas");
+    if (await prisma.user.findUnique({ where: { email: input.newOwner.email } })) {
+      throw conflict("Ese email ya tiene una cuenta: elegilo en la lista de dueños");
+    }
+  }
   let ownerId = user.id;
   if (input.ownerId && input.ownerId !== user.id) {
     if (user.role !== "SUPER_ADMIN") throw forbidden("Solo un super admin puede asignar otro dueño");
@@ -105,25 +113,44 @@ export async function createClub(req: Request, res: Response) {
     if (!owner) throw badRequest("El dueño indicado no existe");
     ownerId = owner.id;
   }
-  const owner = await prisma.user.findUniqueOrThrow({ where: { id: ownerId } });
-  const plan = user.role === "SUPER_ADMIN" ? (input.plan ?? "BASIC") : (owner.signupClubPlan ?? "BASIC");
+  const passwordHash = input.newOwner ? await hashPassword(input.newOwner.password) : null;
 
-  const club = await prisma.club.create({
-    data: {
-      ownerId,
-      name: input.name,
-      description: input.description,
-      contact: input.contact,
-      zone: input.zone,
-      address: input.address,
-      logoUrl: input.logoUrl ?? null,
-      plan,
-      pointValue: input.pointValue ?? 1,
-      refundPolicy: input.refundPolicy ?? DEFAULT_REFUND_POLICY,
-    },
+  // Dueño nuevo y boliche se crean juntos: si algo falla no queda una cuenta suelta.
+  const { club, createdOwner } = await prisma.$transaction(async (tx) => {
+    const plan = user.role === "SUPER_ADMIN" ? (input.plan ?? "BASIC") : undefined;
+    const createdOwner =
+      input.newOwner && passwordHash
+        ? await tx.user.create({
+            data: {
+              email: input.newOwner.email,
+              passwordHash,
+              fullName: input.newOwner.fullName,
+              phone: input.newOwner.phone,
+              role: "CLUB_ADMIN",
+              signupClubPlan: plan ?? "BASIC",
+            },
+            select: { id: true, email: true, fullName: true },
+          })
+        : null;
+    const owner = await tx.user.findUniqueOrThrow({ where: { id: createdOwner?.id ?? ownerId } });
+    const club = await tx.club.create({
+      data: {
+        ownerId: owner.id,
+        name: input.name,
+        description: input.description,
+        contact: input.contact,
+        zone: input.zone,
+        address: input.address,
+        logoUrl: input.logoUrl ?? null,
+        plan: plan ?? owner.signupClubPlan ?? "BASIC",
+        pointValue: input.pointValue ?? 1,
+        refundPolicy: input.refundPolicy ?? DEFAULT_REFUND_POLICY,
+      },
+    });
+    if (owner.role === "CLIENT") await tx.user.update({ where: { id: owner.id }, data: { role: "CLUB_ADMIN" } });
+    return { club, createdOwner };
   });
-  if (owner.role === "CLIENT") await prisma.user.update({ where: { id: owner.id }, data: { role: "CLUB_ADMIN" } });
-  res.status(201).json({ club });
+  res.status(201).json({ club, owner: createdOwner });
 }
 
 export async function updateClub(req: Request, res: Response) {

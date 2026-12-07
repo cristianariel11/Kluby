@@ -91,10 +91,19 @@ export const clubCreateSchema = z.object({
   refundPolicy: refundPolicySchema.optional(),
   // Solo SUPER_ADMIN: crear el boliche a nombre de otro dueño.
   ownerId: uuid.optional(),
+  // Solo SUPER_ADMIN: crear la cuenta del dueño junto con el boliche (mismas reglas que el registro).
+  newOwner: z
+    .object({
+      fullName: z.string().trim().min(2, "El nombre del dueño es muy corto").max(120),
+      email,
+      phone,
+      password,
+    })
+    .optional(),
 });
 
 export const clubUpdateSchema = clubCreateSchema
-  .omit({ plan: true, ownerId: true })
+  .omit({ plan: true, ownerId: true, newOwner: true })
   .partial()
   .extend({ isActive: z.boolean().optional() });
 
