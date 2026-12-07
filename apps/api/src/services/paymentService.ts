@@ -148,7 +148,9 @@ export async function startPayment(input: StartPaymentInput): Promise<StartPayme
               currency_id: "ARS",
             },
           ],
-          payer: { email: input.payerEmail },
+          // En sandbox, un email que no sea de un usuario de prueba hace fallar el checkout
+          // ("Oh, no, algo anduvo mal"): el comprador lo ingresa en Mercado Pago.
+          ...(isSandbox() ? {} : { payer: { email: input.payerEmail } }),
           external_reference: payment.id,
           back_urls: { success: backUrl("aprobado"), failure: backUrl("rechazado"), pending: backUrl("pendiente") },
           // Mercado Pago solo acepta auto_return / notification_url con URLs públicas.
