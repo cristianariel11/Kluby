@@ -70,3 +70,21 @@ export async function mercadoPagoWebhook(req: Request, res: Response) {
     res.status(500).json({ message: "Error procesando la notificación" });
   }
 }
+
+/**
+ * Al volver del checkout, el navegador manda el payment_id que Mercado Pago agrega a la back_url.
+ * Se procesa igual que el webhook: el estado se consulta a Mercado Pago, nunca se confía en el cliente.
+ * Así la reserva se confirma aunque el webhook se demore o no llegue.
+ */
+export async function syncMercadoPagoPayment(req: Request, res: Response) {
+  if (!isMercadoPagoEnabled()) throw new HttpError(503, "Mercado Pago no está configurado");
+  const mpPaymentId = String((req.body as { mpPaymentId?: unknown } | undefined)?.mpPaymentId ?? "");
+  if (!/^\d{1,20}$/.test(mpPaymentId)) throw new HttpError(400, "payment_id inválido");
+  try {
+    res.json(await handleMercadoPagoPayment(mpPaymentId));
+  } catch (error) {
+    if (error instanceof HttpError) throw error;
+    console.error("Error sincronizando pago de Mercado Pago", error);
+    throw new HttpError(502, "No pudimos consultar el pago en Mercado Pago");
+  }
+}

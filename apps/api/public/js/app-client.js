@@ -1368,12 +1368,14 @@ function takePaymentReturn() {
   const params = new URLSearchParams(location.search);
   const reservationId = params.get("reserva");
   const result = params.get("pago");
+  // Mercado Pago agrega payment_id (y collection_id, su alias viejo) a la back_url.
+  const mpPaymentId = params.get("payment_id") || params.get("collection_id");
   if (!reservationId) return null;
   history.replaceState(null, "", result === "aprobado" ? "app.html#/mis-mesas" : `app.html#/reserva/${reservationId}`);
-  return () => followPaymentReturn(reservationId, result);
+  return () => followPaymentReturn(reservationId, result, mpPaymentId);
 }
 
-async function followPaymentReturn(reservationId, result) {
+async function followPaymentReturn(reservationId, result, mpPaymentId) {
   if (result === "rechazado") {
     toast("El pago fue rechazado. Podés intentar de nuevo mientras la mesa siga retenida.", "error", 6000);
     return true;
@@ -1385,7 +1387,11 @@ async function followPaymentReturn(reservationId, result) {
   if (result === "aprobado") {
     toast("Pago recibido. Confirmando tu reserva…", "info");
     // El webhook puede tardar unos segundos: se consulta el estado hasta 30 s.
+    // Mientras tanto se le pide al servidor que verifique el pago directo en Mercado Pago.
     for (let i = 0; i < 10; i++) {
+      if (mpPaymentId && i % 3 === 0) {
+        await api.post("/api/payments/mercadopago/sync", { mpPaymentId }).catch(() => {});
+      }
       try {
         const { reservation } = await api.get(`/api/reservations/${reservationId}`);
         const hostOk = reservation.isHost && ["CONFIRMED", "CHECKED_IN"].includes(reservation.status);
