@@ -36,7 +36,15 @@ const isSandbox = () => (process.env.MP_SANDBOX ?? "true").toLowerCase() !== "fa
  */
 const useSandboxCheckoutUrl = () => isSandbox() && (process.env.MP_ACCESS_TOKEN ?? "").startsWith("TEST-");
 
-export const publicAppUrl = () => (process.env.PUBLIC_APP_URL ?? "http://localhost:3000").replace(/\/+$/, "");
+/**
+ * URL de la web (back_urls de Mercado Pago, links de mails). En Vercel la web y la API comparten
+ * dominio, así que sin PUBLIC_APP_URL se usa API_PUBLIC_URL o el dominio de producción del proyecto.
+ */
+export const publicAppUrl = () => {
+  const vercelUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : undefined;
+  const url = process.env.PUBLIC_APP_URL || process.env.API_PUBLIC_URL || vercelUrl || "http://localhost:3000";
+  return url.replace(/\/+$/, "");
+};
 
 /** URL pública de esta API (para el notification_url de Mercado Pago). */
 export function apiBaseUrl(req: Request): string {
