@@ -607,6 +607,7 @@ async function renderUsers(box) {
       <label class="field"><span>Rol</span><select class="select" data-role><option value="">Todos</option>${Object.entries(ROLE_LABEL)
         .map(([k, v]) => `<option value="${k}">${v}</option>`)
         .join("")}</select></label>
+      <button class="btn btn-primary" data-new-user style="align-self:flex-end;margin-bottom:14px">＋ Nuevo usuario</button>
     </div>
     <div class="kpis" data-kpis></div>
     <div data-list>${skeleton(1)}</div>`;
@@ -626,7 +627,7 @@ async function renderUsers(box) {
       $("[data-list]", box).innerHTML = users.length
         ? `<p class="small muted">${formatNumber(total)} resultado(s)${total > users.length ? `, mostrando ${users.length}` : ""}. Por privacidad no se muestran DNI ni fechas de nacimiento.</p>
            <div class="table-wrap"><table class="data-table">
-            <thead><tr><th>Usuario</th><th>Email</th><th>Teléfono</th><th>Rol</th><th class="num">Boliches</th><th class="num">Reservas</th><th>Alta</th></tr></thead>
+            <thead><tr><th>Usuario</th><th>Email</th><th>Teléfono</th><th>Rol</th><th class="num">Boliches</th><th class="num">Reservas</th><th>Alta</th><th></th></tr></thead>
             <tbody>${users
               .map(
                 (u) => `<tr>
@@ -637,6 +638,10 @@ async function renderUsers(box) {
                   <td class="num">${u.ownedClubs || "—"}</td>
                   <td class="num">${u.reservations || "—"}</td>
                   <td class="small">${formatDay(u.createdAt)}</td>
+                  <td><div class="row" style="gap:6px;flex-wrap:nowrap;justify-content:flex-end">
+                    <button class="btn btn-ghost btn-sm" data-edit-user="${u.id}">Editar</button>
+                    ${u.id === state.user.id ? "" : `<button class="btn btn-danger btn-sm" data-delete-user="${u.id}" data-name="${escapeHtml(u.fullName)}">Eliminar</button>`}
+                  </div></td>
                 </tr>`,
               )
               .join("")}</tbody></table></div>`
@@ -647,7 +652,121 @@ async function renderUsers(box) {
   };
   $("[data-q]", box).addEventListener("input", debounce(load, 300));
   $("[data-role]", box).addEventListener("change", load);
+  box.addEventListener("click", async (e) => {
+    if (e.target.closest("[data-new-user]")) return openUserForm(null, load);
+    const edit = e.target.closest("[data-edit-user]");
+    if (edit) {
+      try {
+        const { user } = await api.get(`/api/users/${edit.dataset.editUser}`);
+        openUserForm(user, load);
+      } catch (error) {
+        toastError(error);
+      }
+      return;
+    }
+    const del = e.target.closest("[data-delete-user]");
+    if (del) deleteUser(del.dataset.deleteUser, del.dataset.name, load);
+  });
   load();
+}
+
+/** Modal de alta (user = null) o edición de un usuario. */
+function openUserForm(user, onSaved) {
+  const isEdit = !!user;
+  const isMe = isEdit && user.id === state.user.id;
+  const modal = openModal({
+    title: isEdit ? `Editar ${user.fullName}` : "Nuevo usuario",
+    size: "md",
+    content: `
+      <form class="stack" data-user-form novalidate>
+        <div class="grid grid-2">
+          <label class="field"><span>Nombre y apellido</span><input name="fullName" maxlength="120" required value="${escapeHtml(user?.fullName ?? "")}" /></label>
+          <label class="field"><span>Teléfono</span><input name="phone" type="tel" maxlength="30" required value="${escapeHtml(user?.phone ?? "")}" /></label>
+          <label class="field"><span>Email</span><input name="email" type="email" maxlength="200" required autocomplete="off" value="${escapeHtml(user?.email ?? "")}" /></label>
+          <label class="field"><span>DNI (opcional)</span><input name="dni" inputmode="numeric" maxlength="8" value="${escapeHtml(user?.dni ?? "")}" /></label>
+          <label class="field"><span>Rol</span><select name="role" ${isMe ? "disabled" : ""}>${Object.entries(ROLE_LABEL)
+            .map(([k, v]) => `<option value="${k}" ${(user?.role ?? "CLIENT") === k ? "selected" : ""}>${v}</option>`)
+            .join("")}</select></label>
+          <label class="field"><span>${isEdit ? "Nueva contraseña (vacío = no cambiar)" : "Contraseña (mín. 8)"}</span><input name="password" type="text" minlength="8" maxlength="128" autocomplete="new-password" ${isEdit ? "" : "required"} /></label>
+        </div>
+        ${
+          isEdit && !isMe
+            ? `<label class="row" style="gap:8px"><input type="checkbox" name="isActive" ${user.isActive ? "checked" : ""} /><span>Cuenta habilitada <span class="muted small">(si la deshabilitás no puede iniciar sesión)</span></span></label>`
+            : ""
+        }
+        ${isMe ? '<p class="tiny muted">Es tu propia cuenta: no podés cambiarte el rol ni deshabilitarte.</p>' : ""}
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" data-act="cancel">Cancelar</button>
+          <button type="submit" class="btn btn-primary">${isEdit ? "Guardar cambios" : "Crear usuario"}</button>
+        </div>
+      </form>`,
+  });
+  const form = $("[data-user-form]", modal.body);
+  form.elements.fullName.focus();
+  $("[data-act=cancel]", modal.body).addEventListener("click", () => modal.close());
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = form.elements;
+    const body = {
+      fullName: f.fullName.value.trim(),
+      phone: f.phone.value.trim(),
+      email: f.email.value.trim().toLowerCase(),
+    };
+    const dni = f.dni.value.trim();
+    const password = f.password.value;
+    if (body.fullName.length < 2) return toast("Ingresá el nombre", "warning");
+    if (body.phone.length < 6) return toast("Ingresá un teléfono válido", "warning");
+    if (!/^\S+@\S+\.\S+$/.test(body.email)) return toast("Ingresá un email válido", "warning");
+    if (dni && !/^\d{7,8}$/.test(dni)) return toast("El DNI debe tener 7 u 8 dígitos", "warning");
+    if ((!isEdit || password) && password.length < 8) return toast("La contraseña necesita al menos 8 caracteres", "warning");
+    if (isEdit) body.dni = dni || null;
+    else if (dni) body.dni = dni;
+    if (password) body.password = password;
+    if (!isMe) body.role = f.role.value;
+    if (f.isActive) body.isActive = f.isActive.checked;
+    await withLoading(form.querySelector('[type="submit"]'), async () => {
+      try {
+        const res = isEdit ? await api.patch(`/api/users/${user.id}`, body) : await api.post("/api/users", body);
+        toast(isEdit ? "Usuario actualizado" : `Usuario creado. Ya puede entrar con ${res.user.email}`, "success", isEdit ? undefined : 7000);
+        modal.close();
+        onSaved();
+      } catch (error) {
+        toastError(error);
+      }
+    });
+  });
+}
+
+async function deleteUser(id, name, onDone) {
+  const ok = await confirmDialog({
+    title: "Eliminar usuario",
+    message: `<p>¿Seguro que querés eliminar a <strong>${escapeHtml(name)}</strong>? Esta acción no se puede deshacer.</p>`,
+    confirmText: "Eliminar",
+    danger: true,
+  });
+  if (!ok) return;
+  try {
+    await api.del(`/api/users/${id}`);
+    toast("Usuario eliminado", "success");
+    onDone();
+  } catch (error) {
+    if (error.body?.details?.code !== "HAS_HISTORY") return toastError(error);
+    // Con historial no se puede borrar sin romper reservas o boliches: se ofrece deshabilitarlo.
+    const disable = await confirmDialog({
+      title: "No se puede eliminar",
+      message: `<p><strong>${escapeHtml(name)}</strong> tiene boliches, reservas o actividad registrada, así que no se puede borrar sin perder ese historial.</p><p>¿Querés deshabilitar la cuenta? No va a poder iniciar sesión y podés reactivarla cuando quieras.</p>`,
+      confirmText: "Deshabilitar cuenta",
+      danger: true,
+    });
+    if (!disable) return;
+    try {
+      await api.patch(`/api/users/${id}`, { isActive: false });
+      toast("Cuenta deshabilitada", "success");
+      onDone();
+    } catch (err) {
+      toastError(err);
+    }
+  }
 }
 
 // ═════════════════════════════ 3. Eventos, pisos, diseñador 2D y carta ═════════════════════════════

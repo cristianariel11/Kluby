@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 import { z } from "zod";
-import { badRequest, conflict, HttpError, parse } from "../lib/http.js";
+import { badRequest, conflict, HttpError, notFound, paramId, parse } from "../lib/http.js";
 import { prisma } from "../lib/prisma.js";
 import { selfUser } from "../lib/serializers.js";
 import { authUser } from "../middlewares/auth.js";
@@ -8,11 +8,14 @@ import { sendPasswordResetEmail, isSmtpConfigured } from "../services/mailServic
 import { generateToken, hashPassword, sha256, verifyPassword } from "../utils/crypto.js";
 import { signToken } from "../utils/jwt.js";
 import {
+  adminCreateUserSchema,
+  adminUpdateUserSchema,
   forgotPasswordSchema,
   loginSchema,
   registerSchema,
   resetPasswordSchema,
   updateMeSchema,
+  userRole,
 } from "../utils/validators.js";
 
 const RESET_TOKEN_TTL_MINUTES = 30;
@@ -158,7 +161,7 @@ export async function resetPassword(req: Request, res: Response) {
 
 const userListQuery = z.object({
   q: z.string().trim().max(80).optional(),
-  role: z.enum(["CLIENT", "CLUB_ADMIN", "STAFF", "PUERTA", "SUPER_ADMIN"]).optional(),
+  role: userRole.optional(),
   take: z.coerce.number().int().min(1).max(500).default(200),
 });
 
@@ -196,4 +199,120 @@ export async function listUsers(req: Request, res: Response) {
     byRole: Object.fromEntries(byRole.map((r) => [r.role, r._count._all])),
     users: users.map(({ _count, ...u }) => ({ ...u, ownedClubs: _count.ownedClubs, reservations: _count.reservations, memberships: _count.memberships })),
   });
+}
+
+// ───────────── ABM de usuarios (SUPER_ADMIN) ─────────────
+
+const adminUserSelect = {
+  id: true,
+  fullName: true,
+  email: true,
+  phone: true,
+  dni: true,
+  role: true,
+  isActive: true,
+  createdAt: true,
+  profileImageUrl: true,
+} as const;
+
+async function assertEmailDniFree(email: string | undefined, dni: string | null | undefined, exceptId?: string) {
+  if (email) {
+    const taken = await prisma.user.findUnique({ where: { email }, select: { id: true } });
+    if (taken && taken.id !== exceptId) throw conflict("Ese email ya tiene una cuenta");
+  }
+  if (dni) {
+    const taken = await prisma.user.findUnique({ where: { dni }, select: { id: true } });
+    if (taken && taken.id !== exceptId) throw conflict("Ese DNI ya está registrado");
+  }
+}
+
+/** Detalle de un usuario para editarlo (incluye el DNI, que el listado no muestra). */
+export async function getUserAdmin(req: Request, res: Response) {
+  const user = await prisma.user.findUnique({ where: { id: paramId(req) }, select: adminUserSelect });
+  if (!user) throw notFound("Usuario no encontrado");
+  res.json({ user });
+}
+
+/** Alta de un usuario con cualquier rol. */
+export async function createUserAdmin(req: Request, res: Response) {
+  const input = parse(adminCreateUserSchema, req.body);
+  await assertEmailDniFree(input.email, input.dni);
+  const user = await prisma.user.create({
+    data: {
+      email: input.email,
+      passwordHash: await hashPassword(input.password),
+      fullName: input.fullName,
+      phone: input.phone,
+      dni: input.dni ?? null,
+      role: input.role,
+      isVerified: true,
+    },
+    select: adminUserSelect,
+  });
+  res.status(201).json({ user });
+}
+
+/** Edita datos, rol, estado o contraseña de un usuario. */
+export async function updateUserAdmin(req: Request, res: Response) {
+  const me = authUser(req);
+  const id = paramId(req);
+  const input = parse(adminUpdateUserSchema, req.body);
+  const current = await prisma.user.findUnique({ where: { id }, select: { id: true } });
+  if (!current) throw notFound("Usuario no encontrado");
+  // Evita que el super admin se quede afuera de su propio panel.
+  if (id === me.id) {
+    if (input.role && input.role !== "SUPER_ADMIN") throw badRequest("No podés quitarte el rol de super admin");
+    if (input.isActive === false) throw badRequest("No podés deshabilitar tu propia cuenta");
+  }
+  await assertEmailDniFree(input.email, input.dni, id);
+  const user = await prisma.user.update({
+    where: { id },
+    data: {
+      email: input.email,
+      fullName: input.fullName,
+      phone: input.phone,
+      dni: input.dni,
+      role: input.role,
+      isActive: input.isActive,
+      passwordHash: input.password ? await hashPassword(input.password) : undefined,
+    },
+    select: adminUserSelect,
+  });
+  res.json({ user });
+}
+
+/**
+ * Borra un usuario. Si tiene historial (boliches, reservas, invitaciones, mensajes), borrarlo rompería
+ * datos de otros: responde 409 y conviene deshabilitarlo.
+ */
+export async function deleteUserAdmin(req: Request, res: Response) {
+  const me = authUser(req);
+  const id = paramId(req);
+  if (id === me.id) throw badRequest("No podés eliminar tu propia cuenta");
+  const user = await prisma.user.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      _count: {
+        select: {
+          ownedClubs: true,
+          reservations: true,
+          guestEntries: true,
+          chatMessages: true,
+          createdJoinInvites: true,
+          createdEventInvites: true,
+        },
+      },
+    },
+  });
+  if (!user) throw notFound("Usuario no encontrado");
+  const c = user._count;
+  if (c.ownedClubs || c.reservations || c.guestEntries || c.chatMessages || c.createdJoinInvites || c.createdEventInvites) {
+    throw conflict("El usuario tiene boliches, reservas o actividad registrada. Deshabilitalo en lugar de eliminarlo.", {
+      code: "HAS_HISTORY",
+      counts: c,
+    });
+  }
+  await prisma.user.delete({ where: { id } });
+  res.json({ message: "Usuario eliminado" });
 }

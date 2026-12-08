@@ -50,6 +50,29 @@ export const registerSchema = z.object({
   signupClubPlan: clubPlan.optional(),
 });
 
+export const userRole = z.enum(["CLIENT", "CLUB_ADMIN", "STAFF", "PUERTA", "SUPER_ADMIN"]);
+
+/** Alta de un usuario hecha por el SUPER_ADMIN (cualquier rol). */
+export const adminCreateUserSchema = z.object({
+  email,
+  password,
+  fullName: z.string().trim().min(2, "El nombre es muy corto").max(120),
+  phone,
+  dni: dni.optional(),
+  role: userRole.default("CLIENT"),
+});
+
+/** Edición de un usuario hecha por el SUPER_ADMIN. La contraseña es opcional (vacía = no se cambia). */
+export const adminUpdateUserSchema = z.object({
+  email: email.optional(),
+  password: password.optional(),
+  fullName: z.string().trim().min(2, "El nombre es muy corto").max(120).optional(),
+  phone: phone.optional(),
+  dni: dni.nullable().optional(),
+  role: userRole.optional(),
+  isActive: z.boolean().optional(),
+});
+
 export const loginSchema = z.object({
   email,
   password: z.string().min(1, "Ingresá la contraseña"),
