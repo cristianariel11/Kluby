@@ -4,6 +4,7 @@ import { badRequest, conflict, HttpError, notFound, paramId, parse } from "../li
 import { prisma } from "../lib/prisma.js";
 import { selfUser } from "../lib/serializers.js";
 import { authUser } from "../middlewares/auth.js";
+import { clearLoginAttempts } from "../middlewares/rateLimit.js";
 import { sendPasswordResetEmail, isSmtpConfigured } from "../services/mailService.js";
 import { generateToken, hashPassword, sha256, verifyPassword } from "../utils/crypto.js";
 import { signToken } from "../utils/jwt.js";
@@ -51,6 +52,8 @@ export async function login(req: Request, res: Response) {
     throw new HttpError(401, "Email o contraseña incorrectos");
   }
   if (!user.isActive) throw new HttpError(403, "La cuenta está deshabilitada");
+  // Login correcto: se limpia el contador de intentos de esa IP.
+  clearLoginAttempts(req);
   res.json({ token: signToken(user), user: selfUser(user) });
 }
 
