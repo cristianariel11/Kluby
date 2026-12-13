@@ -23,11 +23,26 @@ function corsOrigins(): CorsOptions["origin"] {
   );
 }
 
+/**
+ * Cabeceras de seguridad en todas las respuestas.
+ * - X-Frame-Options / frame-ancestors: evitan que el sitio se cargue en un iframe (clickjacking).
+ * - X-Content-Type-Options: evita que el navegador "adivine" el tipo de contenido (MIME sniffing).
+ * - Referrer-Policy: limita qué URL se filtra al navegar a otros sitios.
+ */
+function securityHeaders(_req: express.Request, res: express.Response, next: express.NextFunction) {
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.setHeader("Content-Security-Policy", "frame-ancestors 'none'");
+  next();
+}
+
 export function createApp() {
   const app = express();
   app.disable("x-powered-by");
   app.set("trust proxy", true);
 
+  app.use(securityHeaders);
   app.use(cors({ origin: corsOrigins(), credentials: false, maxAge: 86_400 }));
   // Vercel corta en 4,5 MB; las imágenes en base64 entran con este límite.
   app.use(express.json({ limit: "4.5mb" }));
