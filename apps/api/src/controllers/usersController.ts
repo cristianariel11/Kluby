@@ -130,22 +130,16 @@ export async function forgotPassword(req: Request, res: Response) {
 
   if (isSmtpConfigured()) {
     await sendPasswordResetEmail(user.email, user.fullName, token);
-    res.json({ message: genericMessage });
-    return;
+  } else {
+    // Sin SMTP el token NUNCA viaja en la respuesta: solo se registra en la consola
+    // del servidor, accesible únicamente para quien opera el servidor (en local, el
+    // desarrollador). Devolverlo al cliente permitiría a cualquiera que conozca el
+    // email de la víctima cambiarle la contraseña (robo de cuenta).
+    console.warn(`[forgot-password] SMTP no configurado. Token de recupero para ${user.email} (solo visible en el servidor): ${token}`);
   }
-  // Sin SMTP, el token solo vuelve en la respuesta fuera de producción (o con ALLOW_DEMO_RESET=true).
-  // En producción devolverlo permitiría a cualquiera cambiar la contraseña de otro conociendo su email.
-  if (!canExposeResetToken()) {
-    console.warn("[forgot-password] SMTP no configurado: no se pudo enviar el email de recupero (el token no se expone en producción).");
-    res.json({ message: genericMessage });
-    return;
-  }
-  res.json({ message: genericMessage, resetToken: token, expiresAt, delivery: "response" });
-}
-
-/** El token de recupero puede viajar en la respuesta solo en desarrollo/demo. */
-export function canExposeResetToken() {
-  return process.env.NODE_ENV !== "production" || process.env.ALLOW_DEMO_RESET === "true";
+  // La respuesta es siempre la misma, exista o no la cuenta y haya o no SMTP:
+  // no revela si el email está registrado ni expone el token.
+  res.json({ message: genericMessage });
 }
 
 export async function resetPassword(req: Request, res: Response) {
