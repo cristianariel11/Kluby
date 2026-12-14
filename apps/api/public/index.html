@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es-AR" data-type="software" data-radius="round" data-buttons="pill" data-motion>
+<html lang="es-AR" data-ground="sky" data-type="software" data-radius="round" data-buttons="pill" data-motion>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -32,8 +32,6 @@
   --p-inv-bg: #f5f2fb; --p-inv-surface: #e2dfe8; --p-inv-ink: #08070d; --p-inv-muted: #56545c;
   --p-inv-accent: #7c3aed; --p-inv-accent-ink: #ffffff; --p-inv-action: #7c3aed; --p-inv-action-ink: #ffffff;
   --k-cyan: #22d3ee;
-  /* the lit ground behind the UI mocks: the logo's violet, lightened */
-  --ground-bg: #d3c6f7; --ground-surface: #e4dcfb; --ground-ink: #1b1233; --ground-muted: #4a4266; --ground-accent: #7c3aed;
   --font-display: "Geist", system-ui, sans-serif;
   --font-text: "Geist", system-ui, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
@@ -77,6 +75,8 @@
   .device__item b { font-weight: 500; }
   #hero .hero__media > .stage > .at-rise { left: auto; right: 56px; }
   #hero .ly-float { position: absolute; width: 236px; }
+  /* the lit ground behind the UI mocks: the logo's violet, lightened (beats the kit's html[data-ground]) */
+  :root[data-ground] { --ground-bg: #d3c6f7; --ground-surface: #e4dcfb; --ground-ink: #1b1233; --ground-muted: #4a4266; --ground-accent: #7c3aed; }
   #panel .frame--split, #app .frame--split { background: var(--ground-bg); border-color: transparent; }
   .footer__brand { display: inline-block; justify-self: start; }
   .footer__brand img { width: 168px; height: auto; display: block; }
@@ -86,9 +86,8 @@
   #contact .close__word { line-height: 1; }
   .closing__links .nav__logo { justify-self: start; }
   #app .frame--split > .stage > .at-rise { left: 56px; }
-  #app .ui-qr { display: grid; gap: 8px; justify-items: center; padding: 14px; width: 176px; }
-  #app .ui-qr svg { width: 140px; height: 140px; }
-  #app .ui-qr p { font: 400 12px/1.35 var(--font-text); text-align: center; color: var(--fx-muted, #5d6470); }
+  #app .device { width: 340px; }
+  @media (max-width: 639px) { #app .device { width: 300px; } }
 
   /* the floor plan in the app window (the open pane) */
   .plan { display: grid; gap: 14px; padding: 16px 18px 24px; font: 400 13px/1.4 var(--ui-font, var(--font-text)); color: var(--u-ink, #0b0c0e); }
@@ -506,16 +505,14 @@
       <div class="grid">
         <div class="span-5 stack-6">
           <h2 id="app-h">La app de Kluby para Android</h2>
-          <p class="t-lead">La misma app, con avisos de tu mesa en el celular. Se instala en tres pasos.</p>
-          <ol class="stack-3">
-            <li>1. Tocá Descargar la app desde tu Android.</li>
-            <li>2. Abrí el archivo. Si Android lo pide, permití esta fuente.</li>
-            <li>3. Entrá con tu cuenta de Kluby.</li>
-          </ol>
-          <div class="stack-3">
-            <div class="btn-row"><a class="btn btn--secondary" id="apk-link" href="/downloads/kluby.apk" download>Descargar la app</a></div>
-            <p class="t-small" id="apk-status" role="status"></p>
-          </div>
+          <p><span class="badge">Próximamente</span></p>
+          <p class="t-lead">La misma app, con avisos de tu mesa en el celular. Mientras tanto, Kluby funciona completo desde el navegador del celular.</p>
+          <ul class="stack-3">
+            <li>Avisos cuando un invitado paga su parte</li>
+            <li>Tu QR de entrada, también sin conexión</li>
+            <li>Tus Kluby Points de cada boliche</li>
+          </ul>
+          <div class="btn-row"><a class="btn btn--secondary" href="app.html#/reservar">Reservar desde la web</a></div>
         </div>
         <div class="frame frame--split span-6 start-7">
           <div class="stage stage--fade-b">
@@ -528,12 +525,11 @@
                     <div class="device__item"><b>Sábado Kora · Mesa P3</b><span>Sáb 19 dic, 00:30 · 5 de 8 pagaron</span></div>
                     <div class="device__item"><b>Kora Fridays: Techno Underground</b><span>Vie 25 dic, 00:00 · Quedan 6 mesas</span></div>
                     <div class="device__item"><b>Kluby Points en Kora Club</b><span>640 puntos para tu próxima reserva</span></div>
+                    <div class="device__item"><b>Joaquín pagó su parte</b><span>Mesa P3 · ya pagaron 6 de 8</span></div>
+                    <div class="device__item"><b>Tu QR de entrada</b><span>Mesa P3 · listo para la puerta</span></div>
                   </div>
                 </div>
               </div>
-            </div>
-            <div class="at-over" style="--bx: 32px; --by: 32px">
-              <div class="ui ui-panel ui-qr"><div id="apk-qr"></div><p>Escaneá con tu Android para descargar</p></div>
             </div>
           </div>
         </div>
@@ -606,15 +602,8 @@
   }
   document.querySelectorAll("[data-year]").forEach((el) => (el.textContent = String(new Date().getFullYear())));
 
-  // QR del ticket del hero y QR de descarga de la APK.
+  // QR del ticket del hero.
   renderQR(document.getElementById("hero-qr"), new URL("app.html#/reservar", location.href).href, 150);
-  const apkUrl = new URL("/downloads/kluby.apk", location.href).href;
-  renderQR(document.getElementById("apk-qr"), apkUrl, 140);
-  fetch("/downloads/kluby.apk", { method: "HEAD" })
-    .then((r) => {
-      if (!r.ok) document.getElementById("apk-status").textContent = "La app para Android sale con la próxima versión. Mientras tanto, usá la web desde el celular.";
-    })
-    .catch(() => {});
 
   // Planes: comisión y cuota desde la API.
   api.get("/api/plans", { auth: false }).then(({ plans }) => {

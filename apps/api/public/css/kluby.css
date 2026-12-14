@@ -12,12 +12,14 @@
   --border-strong: rgba(255, 255, 255, 0.16);
   --text: #f5f2fb;
   --text-2: #cfc9de;
-  --muted: #8f89a3;
+  --muted: #a59fbf;
 
   --violet: #8b5cf6;
   --violet-2: #a78bfa;
   --violet-3: #6d28d9;
   --violet-glow: rgba(139, 92, 246, 0.35);
+  --action: #7c3aed;
+  --cyan: #22d3ee;
   --gold: #e8b85c;
   --gold-2: #f6d58e;
   --gold-glow: rgba(232, 184, 92, 0.3);
@@ -27,17 +29,18 @@
   --red-glow: rgba(239, 68, 68, 0.35);
   --amber: #f59e0b;
 
-  --gradient: linear-gradient(135deg, var(--violet) 0%, #c084fc 50%, var(--gold) 100%);
-  --gradient-soft: linear-gradient(160deg, rgba(139, 92, 246, 0.18), rgba(232, 184, 92, 0.08));
+  --gradient: linear-gradient(135deg, var(--violet) 0%, var(--action) 100%);
+  --gradient-soft: linear-gradient(160deg, rgba(139, 92, 246, 0.16), rgba(139, 92, 246, 0.04));
 
-  --radius-sm: 8px;
-  --radius: 14px;
-  --radius-lg: 22px;
+  --radius-sm: 10px;
+  --radius: 16px;
+  --radius-lg: 24px;
   --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
   --shadow-glow: 0 0 0 1px var(--border), 0 18px 40px rgba(0, 0, 0, 0.5);
 
-  --font: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-display: "Sora", "Inter", "Segoe UI", system-ui, sans-serif;
+  /* the landing's type: Geist, loaded in each page's head */
+  --font: "Geist", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Geist", "Segoe UI", system-ui, sans-serif;
 
   --header-h: 60px;
   --tabbar-h: 66px;
@@ -63,11 +66,7 @@ body {
   margin: 0;
   min-height: 100vh;
   min-height: 100dvh;
-  background:
-    radial-gradient(1200px 600px at 10% -10%, rgba(139, 92, 246, 0.16), transparent 60%),
-    radial-gradient(900px 500px at 110% 10%, rgba(232, 184, 92, 0.08), transparent 60%),
-    var(--bg);
-  background-attachment: fixed;
+  background: var(--bg);
   color: var(--text);
   font-family: var(--font);
   font-size: 15px;
@@ -99,9 +98,10 @@ h2,
 h3,
 h4 {
   font-family: var(--font-display);
-  line-height: 1.15;
+  font-weight: 500;
+  line-height: 1.1;
   margin: 0 0 0.5em;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.035em;
 }
 
 h1 {
@@ -221,7 +221,7 @@ hr {
   border: 1px solid transparent;
   background: var(--btn-bg);
   color: var(--text);
-  font: 600 0.95rem/1 var(--font);
+  font: 500 0.95rem/1 var(--font);
   cursor: pointer;
   transition: transform 0.12s ease, box-shadow 0.2s ease, background 0.2s ease, opacity 0.2s;
   text-decoration: none;
@@ -245,8 +245,13 @@ hr {
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, var(--violet), var(--violet-3));
-  box-shadow: 0 8px 24px var(--violet-glow);
+  background: var(--action);
+  color: #fff;
+}
+
+.btn-primary:hover {
+  background: #6d28d9;
+  color: #fff;
 }
 
 .btn-gold {
@@ -548,11 +553,10 @@ input[type="range"] {
 
 /* ───────────── Tarjetas ───────────── */
 .card {
-  background: linear-gradient(180deg, var(--surface), var(--bg-2));
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 16px;
-  box-shadow: var(--shadow);
 }
 
 .card-glow {
@@ -768,7 +772,7 @@ input[type="range"] {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  font: 800 1.35rem var(--font-display);
+  font: 500 1.35rem var(--font-display);
   color: var(--text);
   letter-spacing: -0.02em;
 }
@@ -777,16 +781,12 @@ input[type="range"] {
   color: var(--text);
 }
 
+/* the Kluby logo mark (brand/logo-mark.png), as on the landing */
 .brand-mark {
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
-  background: var(--gradient);
-  display: grid;
-  place-items: center;
-  font-size: 1rem;
-  color: #fff;
-  box-shadow: 0 6px 18px var(--violet-glow);
+  width: auto;
+  height: 28px;
+  display: block;
+  flex: none;
 }
 
 .top-nav {

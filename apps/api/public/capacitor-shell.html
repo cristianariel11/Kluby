@@ -12,6 +12,9 @@
     -->
     <meta name="kluby-remote-url" content="" />
     <title>Kluby</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&display=swap" />
     <link rel="stylesheet" href="css/kluby.css" />
     <style>
       .shell {
@@ -22,22 +25,10 @@
         text-align: center;
       }
       .shell-logo {
-        width: 84px;
-        height: 84px;
+        display: block;
+        width: 180px;
+        height: auto;
         margin: 0 auto 18px;
-        border-radius: 24px;
-        display: grid;
-        place-items: center;
-        background: var(--gradient);
-        font: 900 2.6rem var(--font-display);
-        color: #fff;
-        box-shadow: 0 0 60px var(--violet-glow);
-        animation: glow 2s ease-in-out infinite;
-      }
-      @keyframes glow {
-        50% {
-          box-shadow: 0 0 90px var(--gold-glow);
-        }
       }
       .spinner {
         width: 28px;
@@ -45,7 +36,7 @@
         margin: 22px auto 0;
         border-radius: 50%;
         border: 3px solid rgba(255, 255, 255, 0.15);
-        border-top-color: var(--gold);
+        border-top-color: var(--violet);
         animation: spin 0.8s linear infinite;
       }
     </style>
@@ -53,8 +44,7 @@
   <body>
     <main class="shell">
       <div style="max-width: 360px; width: 100%">
-        <div class="shell-logo">K</div>
-        <h2>Kluby</h2>
+        <img class="shell-logo" src="brand/logo.png" alt="Kluby" width="202" height="141" />
         <p class="muted" id="status">Conectando…</p>
         <div class="spinner" id="spinner"></div>
 
