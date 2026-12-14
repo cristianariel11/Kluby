@@ -1,250 +1,630 @@
-<!DOCTYPE html>
-<html lang="es-AR">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#08070d" />
-    <meta name="description" content="Kluby: reservá tu mesa VIP en los mejores boliches de Buenos Aires. Mesa Abierta, Kluby Points y entrada con QR." />
-    <title>Kluby · Reservas VIP para boliches</title>
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%238b5cf6'/%3E%3Ctext x='16' y='22' font-size='17' text-anchor='middle' fill='white' font-family='Arial' font-weight='900'%3EK%3C/text%3E%3C/svg%3E" />
-    <link rel="stylesheet" href="css/kluby.css" />
-    <script src="js/kluby-offline.js" defer></script>
-  </head>
-  <body>
-    <header class="site-header">
-      <div class="container">
-        <a class="brand" href="index.html"><span class="brand-mark">K</span>Kluby</a>
-        <nav class="site-nav" aria-label="Principal">
-          <a href="explorar.html">Explorar</a>
-          <a href="#como-funciona">Cómo funciona</a>
-          <a href="#planes">Para boliches</a>
-          <a href="#descargar">App Android</a>
-        </nav>
-        <div data-session-slot></div>
+<!doctype html>
+<html lang="es-AR" data-type="software" data-radius="round" data-buttons="pill" data-motion>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kluby: reservas de mesas VIP en boliches de Buenos Aires</title>
+<meta name="description" content="Elegí tu mesa en el plano del boliche, pagá la seña con Mercado Pago y entrá con tu QR. También para dueños de boliches que venden mesas online.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Kluby: reservas de mesas VIP en boliches de Buenos Aires">
+<meta property="og:description" content="Elegí tu mesa en el plano del boliche, pagá la seña con Mercado Pago y entrá con tu QR.">
+<meta property="og:image" content="share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="brand/favicon.png" type="image/png">
+<meta name="theme-color" content="#08070d">
+<!-- <link rel="canonical" href="https://[dominio de Kluby]/"> -->
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400..500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/ui/cards.css">
+<link rel="stylesheet" href="assets/motion/motion.css">
+<link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="assets/layout/layout.css">
+<link rel="stylesheet" href="assets/icons/icon.css">
+<style>
+:root {
+  /* Kluby's own colours (css/kluby.css and the logo): night ground, violet, the logo's cyan */
+  --p-bg: #08070d; --p-surface: #14121e; --p-ink: #f5f2fb; --p-muted: #a59fbf;
+  --p-accent: #8b5cf6; --p-accent-ink: #08070d; --p-action: #7c3aed; --p-action-ink: #ffffff;
+  --p-inv-bg: #f5f2fb; --p-inv-surface: #e2dfe8; --p-inv-ink: #08070d; --p-inv-muted: #56545c;
+  --p-inv-accent: #7c3aed; --p-inv-accent-ink: #ffffff; --p-inv-action: #7c3aed; --p-inv-action-ink: #ffffff;
+  --k-cyan: #22d3ee;
+  /* the lit ground behind the UI mocks: the logo's violet, lightened */
+  --ground-bg: #d3c6f7; --ground-surface: #e4dcfb; --ground-ink: #1b1233; --ground-muted: #4a4266; --ground-accent: #7c3aed;
+  --font-display: "Geist", system-ui, sans-serif;
+  --font-text: "Geist", system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 500;
+  --display-tracking: -0.035em;
+  --display-tracking-xl: -0.045em;
+}
+</style>
+<link rel="stylesheet" href="assets/ui/base.css">
+<link rel="stylesheet" href="assets/ui/window/fragment.css">
+<link rel="stylesheet" href="assets/ui/chat/fragment.css">
+<link rel="stylesheet" href="assets/ui/stat/fragment.css">
+<link rel="stylesheet" href="assets/ui/notify/fragment.css">
+<link rel="stylesheet" href="assets/ui/checklist/fragment.css">
+<link rel="stylesheet" href="assets/moments/liquid-type/moment.css">
+<link rel="stylesheet" href="assets/moments/counter-rolls/moment.css">
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script src="assets/backgrounds/backgrounds.js"></script>
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<link rel="modulepreload" href="assets/moments/moments.js">
+<link rel="modulepreload" href="assets/moments/lib.js">
+<link rel="modulepreload" href="assets/moments/liquid-type/moment.js">
+<link rel="modulepreload" href="assets/moments/counter-rolls/moment.js">
+<!-- page CSS: only what sits inside a visual (the phones, the floor plan) and one --p-h per card group -->
+<style>
+  /* the phone: the app's own screen as live HTML */
+  .device { width: 300px; border: 10px solid #000; border-radius: 44px; background: #14121e; outline: 1px solid rgb(245 242 251 / .14); box-shadow: 0 30px 60px -30px rgb(11 12 14 / .45); }
+  .device__screen { display: grid; gap: 14px; padding: 18px 16px 24px; color: #f5f2fb; font: 400 13px/1.4 var(--font-text); }
+  .device__status { display: flex; justify-content: space-between; font: 500 12px/1 var(--font-text); }
+  .device__title { font: 500 20px/1.2 var(--font-display); letter-spacing: -0.02em; }
+  .device__card { display: grid; gap: 10px; padding: 12px 0; border-block: 1px solid rgb(245 242 251 / .12); }
+  .device__row { display: flex; justify-content: space-between; gap: 8px; }
+  .device__row span:first-child { color: #a59fbf; }
+  .device__row span:last-child { font-weight: 500; }
+  .device__chip { justify-self: start; padding: 4px 10px; border-radius: 999px; background: var(--k-cyan); color: #08070d; font: 500 12px/1.2 var(--font-text); }
+  .device__qr { display: grid; place-items: center; justify-self: center; padding: 8px; border-radius: 12px; background: #fff; }
+  .device__qr svg { width: 150px; height: 150px; }
+  .device__muted { color: #a59fbf; text-align: center; }
+  .device__list { display: grid; gap: 8px; }
+  .device__item { display: grid; gap: 2px; padding: 10px 0; border-bottom: 1px solid rgb(245 242 251 / .12); }
+  .device__item b { font-weight: 500; }
+  #hero .hero__media > .stage > .at-rise { left: auto; right: 56px; }
+  #hero .ly-float { position: absolute; width: 236px; }
+  #panel .frame--split, #app .frame--split { background: var(--ground-bg); border-color: transparent; }
+  .footer__brand { display: inline-block; justify-self: start; }
+  .footer__brand img { width: 168px; height: auto; display: block; }
+  .nav__logo img { width: auto; height: 26px; }
+  @media (max-width: 1023px) { #hero .hero__media > .stage > .at-rise { right: auto; left: 50%; translate: -50% 0; } #hero .ly-float { display: none; } }
+  @media (max-width: 639px) { #hero .device__qr, #hero .device__muted { display: none; } }
+  #contact .close__word { line-height: 1; }
+  .closing__links .nav__logo { justify-self: start; }
+  #app .frame--split > .stage > .at-rise { left: 56px; }
+  #app .ui-qr { display: grid; gap: 8px; justify-items: center; padding: 14px; width: 176px; }
+  #app .ui-qr svg { width: 140px; height: 140px; }
+  #app .ui-qr p { font: 400 12px/1.35 var(--font-text); text-align: center; color: var(--fx-muted, #5d6470); }
+
+  /* the floor plan in the app window (the open pane) */
+  .plan { display: grid; gap: 14px; padding: 16px 18px 24px; font: 400 13px/1.4 var(--ui-font, var(--font-text)); color: var(--u-ink, #0b0c0e); }
+  .plan__head { display: flex; align-items: center; gap: 10px; }
+  .plan__title { font-weight: 500; font-size: 14px; }
+  .plan__tabs { display: flex; gap: 6px; margin-left: auto; }
+  .plan__tab { padding: 4px 10px; border-radius: 999px; border: 1px solid rgb(11 12 14 / .12); font-size: 12px; }
+  .plan__tab.is-on { background: #0b0c0e; border-color: #0b0c0e; color: #fff; }
+  .plan__pick { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 12px; border: 1px solid rgb(11 12 14 / .12); }
+  .plan__pick b { font-weight: 500; }
+  .plan__pick .ui-btn { margin-left: auto; }
+  .plan__floor { position: relative; height: 420px; border-radius: 14px; background: #f3f4f6; }
+  .plan__zone { position: absolute; display: grid; place-items: center; border-radius: 10px; border: 1px dashed rgb(11 12 14 / .22); color: #5d6470; font-size: 12px; }
+  .plan__zone--pista { border-style: solid; background: rgb(11 12 14 / .04); }
+  .plan__table { position: absolute; translate: -50% -50%; display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; border: 1.5px solid #0b0c0e; background: #fff; font: 500 13px/1 var(--font-text); }
+  .plan__table.is-taken { background: #c9cdd4; border-color: #c9cdd4; color: #5d6470; }
+  .plan__table.is-mine { background: var(--p-accent); border-color: var(--p-accent); color: #fff; }
+  .plan__legend { display: flex; gap: 16px; color: #5d6470; font-size: 12px; }
+  .plan__legend i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 50%; border: 1.5px solid #0b0c0e; vertical-align: -1px; }
+  .plan__legend i.is-taken { background: #c9cdd4; border-color: #c9cdd4; }
+  .plan__legend i.is-mine { background: var(--p-accent); border-color: var(--p-accent); }
+
+  .app.ui { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); margin-top: var(--s-7); background: var(--u-bg); border: 1px solid var(--u-border); border-radius: var(--u-r); box-shadow: var(--u-shadow); }
+  .app > .app__pane { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+  .app > .app__pane + .app__pane { border-left: 1px solid var(--u-line); }
+  .app > .app__pane > .ui-panel { width: 100%; border: 0; border-radius: 0; box-shadow: none; }
+  .app > .app__pane::after { content: ""; position: absolute; inset: auto 0 0 0; height: 64px; background: linear-gradient(transparent, var(--u-bg)); pointer-events: none; }
+  @media (min-width: 1024px) and (max-width: 1279px) { .app.ui { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); } }
+  @media (max-width: 1023px) {
+    .app.ui { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+    .app > .app__pane--list { max-height: 252px; }
+    .app > .app__pane--list::after { display: none; }
+    .app .ui-win__side { display: none; }
+    .app .ui-win__body { grid-template-columns: minmax(0, 1fr); }
+    .app > .app__pane + .app__pane { border-left: 0; border-top: 1px solid var(--u-line); }
+  }
+  @media (max-width: 639px) {
+    .app.ui { grid-template-rows: minmax(0, 1fr); }
+    .app > .app__pane--list { display: none; }
+    .app > .app__pane + .app__pane { border-top: 0; }
+    .plan__floor { height: 300px; }
+    .plan__table { width: 42px; height: 42px; font-size: 12px; }
+  }
+
+  #funciones .panel { --p-h: 300px; }
+  @media (max-width: 639px) { #funciones .panel { --p-h: 180px; } #funciones .ui-chat__day { display: none; } #funciones .stage { --fade-h: 40px; } }
+</style>
+</head>
+<body>
+<!-- type: software (site-kind software)
+     deal: hero split, nav nav-centre, close close-word, footer footer-columns, rhythm space, buttons pill,
+     mark: the client logo (brand/), palette: Kluby brand (night, violet, the logo's cyan), type geist, radius round,
+     effect fluted-glass (hero frame), card ground silk-folds (#funciones)
+     moments: liquid-type (#boliches, statement), counter-rolls (#planes, the figures) -->
+
+<header class="nav nav--centre">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Saltar al contenido</a>
+    <a class="nav__logo" href="#top"><img src="brand/logo-mark.png" alt="" width="27" height="24">Kluby</a>
+    <nav class="nav__links" aria-label="Principal">
+      <div class="nav__item"><a class="nav__link" href="explorar.html">Boliches</a></div>
+      <div class="nav__item">
+        <a class="nav__link" href="#funciones">Funciones <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <div class="nav__menu">
+          <div class="wrap grid">
+            <div class="menu-col span-3">
+              <p class="t-label">Para clientes</p>
+              <a href="#mapa">Mapa de mesas<span>Cada piso del boliche, en vivo</span></a>
+              <a href="#funciones">Mesa Abierta<span>Cada invitado paga su parte</span></a>
+              <a href="#funciones">Kluby Points<span>Descuentos en tu próxima reserva</span></a>
+            </div>
+            <div class="menu-col span-3">
+              <p class="t-label">Para boliches</p>
+              <a href="#panel">Panel de reservas<span>Ventas, ocupación y puerta</span></a>
+              <a href="#planes">Planes<span>Básico sin costo fijo, o Premium</span></a>
+            </div>
+          </div>
+        </div>
       </div>
-    </header>
+      <div class="nav__item"><a class="nav__link" href="#planes">Planes</a></div>
+      <div class="nav__item"><a class="nav__link" href="#app">App</a></div>
+      <div class="nav__item"><a class="nav__link" href="#preguntas">Preguntas</a></div>
+    </nav>
+    <div class="nav__actions">
+      <a class="nav__link" href="login.html" data-session-link>Ingresar</a>
+      <a class="btn btn--primary" href="app.html#/reservar">Reservar mi mesa</a>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menú">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</header>
 
-    <main>
-      <!-- Hero -->
-      <section class="hero">
-        <div class="container hero-grid">
-          <div>
-            <span class="eyebrow">✦ Noches VIP en Buenos Aires</span>
-            <h1>Tu mesa en el boliche, <span class="text-gradient">reservada en 1 minuto.</span></h1>
-            <p class="hero-lead">
-              Elegí la noche, mirá el mapa del boliche en vivo y asegurá tu mesa con seña online. Compartí los gastos con
-              <strong>Mesa Abierta</strong>, sumá <strong>Kluby Points</strong> y entrá con tu QR.
-            </p>
-            <div class="hero-cta">
-              <a class="btn btn-gold btn-lg" href="app.html#/reservar">Reservar mi mesa</a>
-              <a class="btn btn-ghost btn-lg" href="#planes">Tengo un boliche</a>
-            </div>
-            <div class="hero-stats">
-              <div><strong>2%</strong><span>comisión Premium</span></div>
-              <div><strong>10 min</strong><span>mesa retenida al pagar</span></div>
-              <div><strong>QR</strong><span>check-in en puerta</span></div>
-            </div>
-          </div>
-          <div class="phone-mock" aria-hidden="true">
-            <div class="map-canvas" id="hero-map">
-              <div class="map-zone" style="left:38%;top:3%;width:24%;height:10%;--zone-color:#ec4899"><span class="map-zone-name">DJ</span></div>
-              <div class="map-zone" style="left:28%;top:20%;width:44%;height:34%;--zone-color:#8b5cf6"><span class="map-zone-name">Pista</span></div>
-            </div>
-            <div class="map-legend">
-              <span><i class="legend-dot available"></i>Libre</span>
-              <span><i class="legend-dot taken"></i>Ocupada</span>
-              <span><i class="legend-dot selected"></i>Tu mesa</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Boliches destacados -->
-      <section class="section container" id="destacados">
-        <div class="row-between">
-          <div>
-            <p class="section-title">Boliches destacados</p>
-            <h2>Dónde salir esta semana</h2>
-          </div>
-          <a class="btn btn-ghost btn-sm" href="explorar.html">Ver todos →</a>
-        </div>
-        <div class="grid grid-3" id="featured-clubs" style="margin-top: 16px"></div>
-      </section>
-
-      <!-- Cómo funciona -->
-      <section class="section container" id="como-funciona">
-        <p class="section-title">Para clientes VIP</p>
-        <h2>Todo lo de tu noche, en una app</h2>
-        <div class="feature-grid" style="margin-top: 18px">
-          <article class="card feature">
-            <div class="feature-icon">🗺️</div>
-            <h3>Mapa 2D en vivo</h3>
-            <p class="muted">Mirá cada piso del boliche: mesas verdes libres, rojas ocupadas. Elegís la tuya y la retenemos 10 minutos mientras pagás.</p>
-          </article>
-          <article class="card feature">
-            <div class="feature-icon">🥂</div>
-            <h3>Mesa Abierta</h3>
-            <p class="muted">Abrí tu mesa a invitados y dividan el gasto. Vos aceptás a quién sumás; cada uno paga su parte y recibe su propio QR.</p>
-          </article>
-          <article class="card feature">
-            <div class="feature-icon">⭐</div>
-            <h3>Kluby Points</h3>
-            <p class="muted">Cada boliche tiene sus puntos. Sumás al cerrar la mesa y los canjeás como descuento en tu próxima reserva.</p>
-          </article>
-        </div>
-      </section>
-
-      <!-- Planes B2B -->
-      <section class="section container" id="planes">
-        <div class="center" style="max-width: 640px; margin: 0 auto 26px">
-          <p class="section-title">Para dueños de boliches</p>
-          <h2>Planes comerciales B2B</h2>
-          <p class="muted">Publicá tus noches, vendé mesas con seña y controlá la puerta con QR. Sin costo fijo en el plan Básico: solo pagás comisión por venta.</p>
-        </div>
-        <div class="plans">
-          <article class="card plan">
-            <h3>Plan Básico</h3>
-            <div class="plan-price"><span data-fee="BASIC">$0</span> <small>/mes</small></div>
-            <span class="plan-commission"><span data-commission="BASIC">4</span>% de comisión por venta</span>
-            <ul>
-              <li>Eventos y mapa de mesas 2D (hasta 3 pisos)</li>
-              <li>Reservas con seña y pago con Mercado Pago</li>
-              <li>Mesa Abierta, chat de mesa y carta de botellas</li>
-              <li>Kluby Points propios del boliche</li>
-              <li>Check-in por QR y equipo de Puerta / RRPP</li>
-              <li>Facturación mensual: bruto, comisión y neto</li>
-              <li class="is-off">Estadísticas BI</li>
-              <li class="is-off">Comparativa entre eventos</li>
-            </ul>
-            <a class="btn btn-ghost btn-block btn-lg" href="login.html?tab=register-owner&plan=BASIC">Empezar Gratis</a>
-          </article>
-          <article class="card plan is-featured">
-            <span class="plan-ribbon">Recomendado</span>
-            <h3>Plan Premium</h3>
-            <div class="plan-price"><span data-fee="PREMIUM">$29.900</span> <small>ARS/mes</small></div>
-            <span class="plan-commission"><span data-commission="PREMIUM">2</span>% de comisión por venta</span>
-            <ul>
-              <li>Todo lo del plan Básico</li>
-              <li>Comisión reducida a la mitad</li>
-              <li>Estadísticas BI: ventas por mes, ocupación y ticket promedio</li>
-              <li>Comparativa entre eventos</li>
-              <li>Ranking de mesas, clientes frecuentes y productos</li>
-              <li>Soporte prioritario</li>
-            </ul>
-            <a class="btn btn-gold btn-block btn-lg" href="login.html?tab=register-owner&plan=PREMIUM">Elegir Premium</a>
-          </article>
-        </div>
-        <p class="center muted small" style="margin-top: 14px">
-          Ejemplo: en una mesa de $150.000 el plan Básico retiene $6.000 y el Premium $3.000.
-        </p>
-      </section>
-
-      <!-- Descarga -->
-      <section class="section container" id="descargar">
-        <div class="card card-glow download-box">
-          <div>
-            <p class="section-title">App Android</p>
-            <h2>Instalá Kluby en tu celular</h2>
-            <p class="muted">La misma experiencia, más rápida y con notificaciones de tu mesa.</p>
-            <ol class="steps-list">
-              <li>Tocá <strong>Descargar APK</strong> desde tu celular Android.</li>
-              <li>Abrí el archivo descargado. Si Android lo pide, permití instalar apps de esta fuente.</li>
-              <li>Entrá con tu cuenta de Kluby y listo.</li>
-            </ol>
-            <div class="row" style="margin-top: 10px">
-              <a class="btn btn-gold btn-lg" id="apk-link" href="/downloads/kluby.apk" download>⬇ Descargar APK</a>
-              <span class="muted small" id="apk-status"></span>
-            </div>
-          </div>
-          <div class="center">
-            <div class="ticket-qr" id="apk-qr"></div>
-            <p class="muted small">Escaneá para descargar en tu Android</p>
-          </div>
-        </div>
-      </section>
-    </main>
-
-    <footer class="site-footer">
-      <div class="container row-between">
-        <span>© <span data-year></span> Kluby · Reservas VIP para boliches</span>
-        <span class="row">
-          <a href="explorar.html">Explorar</a>
-          <a href="cancelacion.html">Política de cancelación</a>
-          <a href="login.html">Ingresar</a>
-        </span>
+<main id="top">
+  <section class="hero hero--split" id="hero" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text grid hero__grid">
+      <div class="hero__text span-5">
+        <p class="hero__kicker"><span class="dot" aria-hidden="true"></span>Tu mesa queda retenida 10 minutos mientras pagás</p>
+        <h1 id="hero-h">Mesas VIP en boliches de Buenos Aires</h1>
+        <p class="hero__lead">Elegís la noche, marcás tu mesa en el plano del boliche y pagás la seña con Mercado Pago. Entrás con el QR que te llega al celular.</p>
+        <div class="btn-row"><a class="btn btn--primary" href="app.html#/reservar">Reservar mi mesa<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a><a class="btn btn--secondary" href="#planes">Sumar mi boliche</a></div>
       </div>
-    </footer>
+      <div class="hero__media frame span-6 start-7" data-visual>
+        <div class="frame__fx" data-fx="fluted-glass" data-fx-seed="7" data-fx-palette='{"bg":"#cbbcf6","surface":"#e0d6fb","ink":"#1b1233","muted":"#4a4266","accent":"#7c3aed"}' aria-hidden="true"></div>
+        <div class="stage stage--fade-b">
+          <div class="at-rise" style="--ay: 56px; --ay-sm: 32px">
+            <div class="device ui" role="img" aria-label="La reserva de la mesa P3 en la app de Kluby, con el QR para entrar">
+              <div class="device__screen">
+                <div class="device__status"><span>23:41</span><span>Mis Mesas</span></div>
+                <p class="device__title">Sábado Kora: Reggaetón &amp; Hits</p>
+                <div class="device__card">
+                  <div class="device__row"><span>Boliche</span><span>Kora Club, Palermo</span></div>
+                  <div class="device__row"><span>Mesa</span><span>P3 · Planta baja</span></div>
+                  <div class="device__row"><span>Personas</span><span>8</span></div>
+                  <span class="device__chip">Seña pagada: $ 11.000</span>
+                </div>
+                <div class="device__qr" id="hero-qr"></div>
+                <p class="device__muted">Mostrá este QR en la puerta</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="ly-float">
+          <div class="ly-float__row"><span class="ly-live">En la puerta</span><span>00:41</span></div>
+          <div class="ly-float__title">Mesa P3: entraron 5 de 8</div>
+        </div>
+      </div>
+    </div></div>
+  </section>
 
-    <script type="module">
-      import { api, assetSrc } from "./js/kluby-api.js";
-      import { escapeHtml, formatARS, renderQR, ZONES, initials } from "./js/kluby-ui.js";
-      import { initSiteHeader } from "./js/site.js";
+  <section class="section" id="mapa" aria-labelledby="mapa-h">
+    <div class="wrap">
+      <div class="grid">
+        <h2 id="mapa-h" class="span-5">Cada mesa del boliche, en un plano</h2>
+        <div class="span-6 start-7 stack-4">
+          <p>A la izquierda, las noches de la semana; a la derecha, el plano de cada piso. Tocás una mesa libre, ves el precio y la seña, y la reservás.</p>
+          <a class="link" href="explorar.html">Ver los boliches</a>
+        </div>
+      </div>
+      <div class="ui app fill" role="img" aria-label="La app de Kluby: la lista de noches de Kora Club y el plano de la planta baja con la mesa P3 elegida" data-ui-pause-host>
+        <div class="app__pane app__pane--list">
+          <div class="ui ui-panel ui-win" data-ui="window" data-ui-still data-open="Quedan 3" data-work="Reservando" data-done="Reservada">
+            <div class="ui-win__bar">
+              <span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="ui-win__crumb">Kora Club <i>/</i> <b>Noches</b></span>
+              <span class="ui-spacer"></span>
+              <span class="ui-win__search" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg><span class="ui-win__ph">Buscar</span><span class="ui-kbd">/</span></span>
+            </div>
+            <div class="ui-win__body">
+              <nav class="ui-win__side" aria-hidden="true">
+                <span class="ui-win__nav is-on"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3l2 1.5"/></svg>Noches<em>9</em></span>
+                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg>Mis mesas<em>1</em></span>
+                <span class="ui-win__label">Zonas</span>
+                <span class="ui-win__nav"><span class="ui-win__hash">#</span>CABA</span>
+                <span class="ui-win__nav"><span class="ui-win__hash">#</span>Zona Norte</span>
+              </nav>
+              <div class="ui-win__main">
+                <div class="ui-win__cols" aria-hidden="true"><span>Noche</span><span>Fecha</span><span>Mesas</span><span>Hora</span></div>
+                <ul class="ui-win__rows">
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="1">SK</span><span class="ui-win__who">Sábado Kora: Reggaetón &amp; Hits</span><span class="ui-win__sub">Sáb 19 dic · Planta baja y VIP</span><span class="ui-win__st" data-st>Quedan 3</span><span class="ui-win__age">00:30</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="3">KF</span><span class="ui-win__who">Kora Fridays: Techno Underground</span><span class="ui-win__sub">Vie 18 dic · Planta baja</span><span class="ui-win__st" data-st>Quedan 5</span><span class="ui-win__age">00:00</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="4">SH</span><span class="ui-win__who">Kora Saturday Hits</span><span class="ui-win__sub">Sáb 26 dic · Planta baja y VIP</span><span class="ui-win__st" data-st>Quedan 8</span><span class="ui-win__age">00:30</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="2">KF</span><span class="ui-win__who">Kora Fridays: Techno Underground</span><span class="ui-win__sub">Vie 25 dic · Planta baja</span><span class="ui-win__st" data-st>Quedan 6</span><span class="ui-win__age">00:00</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="5">OS</span><span class="ui-win__who">Kora Opening Season</span><span class="ui-win__sub">Jue 31 dic · Toda la casa</span><span class="ui-win__st is-you" data-st>Quedan 2</span><span class="ui-win__age">01:00</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="3">KF</span><span class="ui-win__who">Kora Fridays: Techno Underground</span><span class="ui-win__sub">Vie 1 ene · Planta baja</span><span class="ui-win__st" data-st>Quedan 7</span><span class="ui-win__age">00:00</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="1">SK</span><span class="ui-win__who">Sábado Kora: Reggaetón &amp; Hits</span><span class="ui-win__sub">Sáb 2 ene · Planta baja y VIP</span><span class="ui-win__st" data-st>Quedan 9</span><span class="ui-win__age">00:30</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="2">KF</span><span class="ui-win__who">Kora Fridays: Techno Underground</span><span class="ui-win__sub">Vie 8 ene · Planta baja</span><span class="ui-win__st" data-st>Quedan 6</span><span class="ui-win__age">00:00</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="4">SH</span><span class="ui-win__who">Kora Saturday Hits</span><span class="ui-win__sub">Sáb 9 ene · Planta baja y VIP</span><span class="ui-win__st is-done" data-st>Agotada</span><span class="ui-win__age">00:30</span></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="app__pane app__pane--open">
+          <div class="ui ui-panel plan">
+            <div class="plan__head">
+              <span class="plan__title">Sábado Kora · Sáb 19 dic</span>
+              <span class="plan__tabs" aria-hidden="true"><span class="plan__tab is-on">Planta baja</span><span class="plan__tab">VIP</span></span>
+            </div>
+            <div class="plan__pick">
+              <span><b>Mesa P3</b> · 8 personas · $ 110.000</span>
+              <span class="muted">Seña 10%: $ 11.000</span>
+              <span class="ui-btn ui-btn--sm">Reservar mesa</span>
+            </div>
+            <div class="plan__legend" aria-hidden="true"><span><i></i>Libre</span><span><i class="is-taken"></i>Ocupada</span><span><i class="is-mine"></i>Tu mesa</span></div>
+            <div class="plan__floor" aria-hidden="true">
+              <span class="plan__zone" style="left:40%;top:2%;width:20%;height:9%">DJ</span>
+              <span class="plan__zone plan__zone--pista" style="left:22%;top:38%;width:56%;height:22%">Pista</span>
+              <span class="plan__zone" style="left:88%;top:35%;width:10%;height:45%">Barra</span>
+              <span class="plan__zone" style="left:42%;top:88%;width:16%;height:10%">Entrada</span>
+              <span class="plan__zone" style="left:2%;top:86%;width:14%;height:12%">Baños</span>
+              <span class="plan__table" style="left:15%;top:25%">P1</span>
+              <span class="plan__table is-taken" style="left:35%;top:25%">P2</span>
+              <span class="plan__table is-mine" style="left:55%;top:25%">P3</span>
+              <span class="plan__table" style="left:75%;top:25%">P4</span>
+              <span class="plan__table is-taken" style="left:30%;top:72%">P5</span>
+              <span class="plan__table" style="left:65%;top:72%">P6</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
 
-      initSiteHeader();
-
-      // Mapa decorativo del hero.
-      const heroTables = [
-        [18, 30, "a"], [38, 30, "t"], [62, 30, "a"], [82, 30, "a"],
-        [25, 62, "t"], [50, 62, "s"], [75, 62, "a"], [35, 86, "a"], [65, 86, "t"],
-      ];
-      document.getElementById("hero-map").insertAdjacentHTML(
-        "beforeend",
-        heroTables
-          .map(([x, y, s], i) => {
-            const cls = s === "a" ? "is-available" : s === "t" ? "is-taken" : "is-selected";
-            return `<span class="map-table ${cls}" style="left:${x}%;top:${y}%">${i < 4 ? "P" : "V"}${(i % 4) + 1}</span>`;
-          })
-          .join(""),
-      );
-
-      // Planes desde la API (comisión y cuota).
-      api.get("/api/plans", { auth: false }).then(({ plans }) => {
-        for (const plan of plans) {
-          document.querySelectorAll(`[data-commission="${plan.id}"]`).forEach((el) => (el.textContent = plan.commissionPercent));
-          if (plan.monthlyFeeArs !== undefined) {
-            document.querySelectorAll(`[data-fee="${plan.id}"]`).forEach((el) => (el.textContent = formatARS(plan.monthlyFeeArs).replace("$ ", "$")));
-          }
-        }
-      }).catch(() => {});
-
-      // Boliches destacados.
-      const featured = document.getElementById("featured-clubs");
-      featured.innerHTML = '<div class="card skeleton"></div><div class="card skeleton"></div><div class="card skeleton"></div>';
-      api.get("/api/clubs", { auth: false })
-        .then(({ clubs }) => {
-          if (!clubs.length) {
-            featured.innerHTML = '<p class="muted">Muy pronto vas a ver acá los boliches de Kluby.</p>';
-            return;
-          }
-          featured.innerHTML = clubs
-            .slice(0, 6)
-            .map((c) => `
-              <a class="card select-card" href="boliche.html?id=${c.id}">
-                <div class="row">
-                  ${c.logoUrl ? `<img class="club-logo" src="${escapeHtml(assetSrc(c.logoUrl))}" alt="" />` : `<span class="club-logo">${escapeHtml(initials(c.name))}</span>`}
-                  <div>
-                    <h3>${escapeHtml(c.name)}</h3>
-                    <span class="muted small">${escapeHtml(ZONES[c.zone] ?? c.zone)} · ${escapeHtml(c.address)}</span>
+  <section class="section g2" id="funciones" aria-labelledby="funciones-h">
+    <div class="wrap">
+      <div class="group">
+        <div class="section-head">
+          <h2 id="funciones-h">Tu noche entera, en la app. <span class="muted">Desde la seña hasta el cierre de la mesa.</span></h2>
+        </div>
+        <div class="grid">
+          <article class="card card--row card--open span-6 m-nolift">
+            <h3>Mesa Abierta divide la cuenta</h3>
+            <p>Con Mesa Abierta aceptás a quién sumás. Cada invitado paga su parte y recibe su propio QR.</p>
+            <div class="panel" data-fx="silk-folds" data-fx-seed="21" data-fx-palette='{"bg":"#a9e6f2","surface":"#cdf2f8","ink":"#0b2430","muted":"#35606c","accent":"#0891b2"}' data-fx-params='{"speed":0,"drift":0,"calm":0.2,"calmX":0.5,"calmY":0.95}' style="--calm-k:0%">
+              <div class="stage stage--fade-b"><div class="at-rise fit to-edge" style="--fit-max:400px;--ax:max(24px, 50% - 200px);--ay:48px;--ay-sm:16px" data-ui-loop>
+                <div class="ui ui-panel ui-chat" data-ui="chat">
+                  <div class="ui-head"><span class="ui-agent" aria-hidden="true"></span><div class="ui-title">Mesa P3 · Mesa Abierta</div><span class="ui-chat__online">5 de 8 pagaron</span><span class="ui-spacer"></span></div>
+                  <div class="ui-chat__body">
+                    <div class="ui-chat__day">Sábado, 22:10</div>
+                    <div class="ui-msg ui-msg--me" data-chat-q><span class="ui-msg__text">Somos dos más, ¿nos sumás a la mesa?</span></div>
+                    <div class="ui-msg ui-msg--bot" data-chat-a>
+                      <span class="ui-agent ui-msg__av" aria-hidden="true"></span>
+                      <span class="ui-msg__col">
+                        <span class="ui-chat__typing" aria-hidden="true"><i></i><i></i><i></i></span>
+                        <span class="ui-chat__answer">Martina sumó a Joaquín y Camila. Cada uno paga <b>$ 13.750</b> y recibe su QR.</span>
+                        <span class="ui-chat__srcs"><span class="ui-chat__src"><img class="ui-brand" data-icon="si:mercadopago" src="assets/icons/mercadopago.svg" alt="">Mercado Pago</span><span class="ui-chat__src"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M4 2.5h5l3 3v8H4z"/><path d="M9 2.5v3h3"/></svg>Mesa P3</span></span>
+                      </span>
+                    </div>
+                    <div class="ui-msg ui-msg--me"><span class="ui-msg__text">Listo, ya pagué mi parte.</span></div>
+                  </div>
+                  <div class="ui-chat__input"><span class="ui-chat__ph">Escribí un mensaje</span><span class="ui-chat__send" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M8 13V3.5M3.8 7.5 8 3.3l4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+                </div>
+              </div></div>
+            </div>
+          </article>
+          <article class="card card--row card--open span-6 m-nolift">
+            <h3>Suma Kluby Points en cada boliche</h3>
+            <p>Sumás puntos al cerrar la mesa y los canjeás como descuento en tu próxima reserva en ese boliche.</p>
+            <div class="panel" data-fx="silk-folds" data-fx-seed="34" data-fx-palette='{"bg":"#cbbcf6","surface":"#e0d6fb","ink":"#1b1233","muted":"#4a4266","accent":"#7c3aed"}' data-fx-params='{"speed":0,"drift":0,"tone":1,"calm":0.2,"calmX":0.5,"calmY":0.95}' style="--calm-k:0%">
+              <div class="stage stage--fade-b"><div class="at-right to-edge" style="--ax:32px;--ay:56px">
+                <div class="ui ui-panel ui-stat" data-ui="stat" data-from="530" data-to="640" data-suffix="">
+                  <div class="ui-stat__head">
+                    <div class="ui-stat__top">
+                      <span class="ui-stat__label">Kluby Points en Kora Club</span>
+                      <span class="ui-stat__range">Este año<svg class="ui-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 6.5 3.5 3.5 3.5-3.5"/></svg></span>
+                    </div>
+                    <div class="ui-stat__line">
+                      <span class="ui-stat__num" data-stat-num>640</span>
+                      <span class="ui-chip ui-chip--plain ui-stat__delta"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 9.5v-7M3 5.5l3-3 3 3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>110</span>
+                      <span class="ui-stat__sub">por tu última noche</span>
+                    </div>
+                  </div>
+                  <div class="ui-stat__chart">
+                    <svg class="ui-stat__svg" viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true">
+                      <path class="ui-stat__grid" d="M0 30.5H400M0 60.5H400M0 90.5H400"/>
+                      <path class="ui-stat__cover" fill-rule="evenodd" d=""/>
+                      <g class="ui-stat__bars"><rect rx="3" x="0.00" y="49.04" width="21.14" height="70.96"/><rect rx="3" x="29.14" y="40.86" width="21.14" height="79.14"/><rect rx="3" x="58.29" y="44.95" width="21.14" height="75.05"/><rect rx="3" x="87.43" y="36.76" width="21.14" height="83.24"/><rect rx="3" x="116.57" y="42.22" width="21.14" height="77.78"/><rect rx="3" x="145.71" y="34.04" width="21.14" height="85.96"/><rect rx="3" x="174.86" y="38.13" width="21.14" height="81.87"/><rect rx="3" x="204.00" y="29.94" width="21.14" height="90.06"/><rect rx="3" x="233.14" y="35.40" width="21.14" height="84.60"/><rect rx="3" x="262.29" y="25.85" width="21.14" height="94.15"/><rect rx="3" x="291.43" y="31.31" width="21.14" height="88.69"/><rect rx="3" x="320.57" y="23.12" width="21.14" height="96.88"/><rect rx="3" x="349.71" y="27.21" width="21.14" height="92.79"/><rect rx="3" x="378.86" y="16.30" width="21.14" height="103.70"/></g>
+                    </svg>
+                    <div class="ui-stat__axis" aria-hidden="true"><span>Enero</span><span>Junio</span><span>Hoy</span></div>
                   </div>
                 </div>
-                <p class="muted small" style="margin-top:10px">${escapeHtml(c.description.slice(0, 120))}${c.description.length > 120 ? "…" : ""}</p>
-                <div class="row-between">
-                  <span class="badge badge-violet">${c.upcomingEvents} ${c.upcomingEvents === 1 ? "noche" : "noches"} próximas</span>
-                  ${c.plan === "PREMIUM" ? '<span class="badge badge-gold">Premium</span>' : ""}
+              </div></div>
+            </div>
+          </article>
+        </div>
+      </div>
+      <div class="grid">
+          <article class="card card--row card--open span-6 m-nolift">
+            <h3>La puerta escanea el QR de Kluby</h3>
+            <p>Cada persona entra con su QR. La puerta lo escanea y la mesa muestra quién ya llegó.</p>
+            <div class="panel" data-fx="silk-folds" data-fx-seed="47" data-fx-palette='{"bg":"#a9e6f2","surface":"#cdf2f8","ink":"#0b2430","muted":"#35606c","accent":"#0891b2"}' data-fx-params='{"speed":0,"drift":0,"calm":0.2,"calmX":0.5,"calmY":0.95}' style="--calm-k:0%">
+              <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:380px;--ax:32px;--ay:calc(100% - 180px);--ay-sm:calc(100% - 180px)">
+                <div class="ui ui-notify" data-ui="notify">
+                  <ul class="ui-notify__list" data-notify-list>
+                    <li class="ui-note"><span class="ui-agent ui-note__av" aria-hidden="true"></span><span class="ui-note__text"><span class="ui-note__title">La puerta escaneó a Joaquín<time>ahora</time></span><span class="ui-note__body">Mesa P3: entraron 5 de 8</span></span></li>
+                    <li class="ui-note"><span class="ui-avatar ui-note__av" data-tone="5">CI</span><span class="ui-note__text"><span class="ui-note__title">Camila entró<time>3 min</time></span><span class="ui-note__body">Mesa P3, planta baja</span></span></li>
+                    <li class="ui-note"><span class="ui-note__ico"><svg class="ui-icon" viewBox="0 0 16 16"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg></span><span class="ui-note__text"><span class="ui-note__title">Mesa P3 confirmada<time>2 h</time></span><span class="ui-note__body">Seña de $ 11.000 pagada</span></span></li>
+                  </ul>
                 </div>
-              </a>`)
-            .join("");
-        })
-        .catch(() => (featured.innerHTML = '<p class="muted">No pudimos cargar los boliches. Probá de nuevo en un rato.</p>'));
+              </div></div>
+            </div>
+          </article>
+          <article class="card card--row card--open span-6 m-nolift">
+            <h3>Carta de botellas desde la mesa</h3>
+            <p>Pedís de la carta del boliche desde la mesa y seguís cada botella hasta que llega.</p>
+            <div class="panel" data-fx="silk-folds" data-fx-seed="58" data-fx-palette='{"bg":"#cbbcf6","surface":"#e0d6fb","ink":"#1b1233","muted":"#4a4266","accent":"#7c3aed"}' data-fx-params='{"speed":0,"drift":0,"calm":0.2,"calmX":0.5,"calmY":0.95}' style="--calm-k:0%">
+              <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:340px;--ax:max(24px, 50% - 170px);--ay:40px;--ay-sm:24px">
+                <div class="ui ui-panel ui-checks" data-ui="checklist">
+                  <div class="ui-checks__head"><div class="ui-title">Pedido · Mesa P3</div><span class="ui-spacer"></span><div class="ui-meta" data-checks-count>2 de 4</div></div>
+                  <div class="ui-checks__bar"><i data-checks-bar style="--k:0.5"></i></div>
+                  <ul class="ui-checks__list">
+                    <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Fernet Branca con 2 Coca-Cola</span></li>
+                    <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Absolut con 4 energizantes</span></li>
+                    <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Chandon Extra Brut</span></li>
+                    <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Pack de 6 Red Bull</span></li>
+                  </ul>
+                </div>
+              </div></div>
+            </div>
+          </article>
+      </div>
+    </div>
+  </section>
 
-      // APK: QR hacia la descarga y aviso si todavía no está publicada.
-      const apkUrl = new URL("/downloads/kluby.apk", location.href).href;
-      renderQR(document.getElementById("apk-qr"), apkUrl, 180);
-      fetch("/downloads/kluby.apk", { method: "HEAD" })
-        .then((r) => {
-          if (!r.ok) document.getElementById("apk-status").textContent = "La APK se publica con la próxima versión. Mientras tanto usá la web desde tu celular.";
-        })
-        .catch(() => {});
-    </script>
-  </body>
+  <section class="section" id="boliches" aria-labelledby="boliches-h">
+    <div class="wrap">
+      <div data-moment="liquid-type" class="section-head" style="max-width:none">
+        <h2 id="boliches-h" class="mo-lt__type">Vendé mesas con seña online</h2>
+        <p class="t-lead measure">Para dueños de boliches: Kluby vende tus mesas y cobra la seña por vos.</p>
+      </div>
+      <div class="grid" style="margin-top: var(--s-8)">
+        <p class="span-4 t-lead">Publicás cada noche con el plano de hasta 3 pisos, sus zonas y sus mesas.</p>
+        <p class="span-4 t-lead">La seña entra por Mercado Pago, con tu política de cancelación.</p>
+        <p class="span-4 t-lead">Tu equipo de puerta escanea el QR de cada invitado.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="panel" aria-labelledby="panel-h">
+    <div class="wrap">
+      <div class="grid">
+        <div class="span-5 stack-6">
+          <h2 id="panel-h">Las reservas de cada noche, en un panel</h2>
+          <p class="t-lead">Ves quién reservó, cuánto pagó y quién ya entró. Con el plan Premium sumás ventas por mes, ocupación y ticket promedio.</p>
+          <ul class="stack-3">
+            <li>Equipo de puerta y RRPP con sus propios accesos</li>
+            <li>Comparativa entre noches y ranking de mesas</li>
+            <li>Facturación mensual: bruto, comisión y neto</li>
+          </ul>
+          <a class="link" href="#planes">Ver los planes</a>
+        </div>
+        <div class="frame frame--split span-6 start-7">
+          <div class="stage stage--fade-br"><div class="at-corner to-edge" style="--ax:56px;--ay:56px">
+            <div class="ui ui-panel ui-win" data-ui="window" data-ui-loop data-open="Seña" data-work="Ingresando" data-done="Adentro">
+              <div class="ui-win__bar">
+                <span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="ui-win__crumb">Kora Club <i>/</i> <b>Reservas</b></span>
+                <span class="ui-spacer"></span>
+                <span class="ui-win__search" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg><span class="ui-win__ph">Buscar</span><span class="ui-kbd">/</span></span>
+              </div>
+              <div class="ui-win__body">
+                <nav class="ui-win__side" aria-hidden="true">
+                  <span class="ui-win__nav is-on"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M2.5 9h3l1 1.5h3l1-1.5h3"/><path d="M2.5 9 4 3.5h8L13.5 9v3.5h-11z"/></svg>Reservas<em>24</em></span>
+                  <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="8" cy="6" r="2.5"/><path d="M3.5 13.5c.6-2.3 2.4-3.5 4.5-3.5s3.9 1.2 4.5 3.5"/></svg>Mesa Abierta<em>6</em></span>
+                  <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg>Adentro<em>11</em></span>
+                  <span class="ui-win__label">Pisos</span>
+                  <span class="ui-win__nav"><span class="ui-win__hash">#</span>Planta baja</span>
+                  <span class="ui-win__nav"><span class="ui-win__hash">#</span>VIP</span>
+                </nav>
+                <div class="ui-win__main">
+                  <div class="ui-win__cols" aria-hidden="true"><span>Cliente</span><span>Mesa</span><span>Estado</span><span>Hora</span></div>
+                  <ul class="ui-win__rows">
+                    <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="1">MA</span><span class="ui-win__who">Martina A.</span><span class="ui-win__sub">P3 · 8 personas</span><span class="ui-win__st" data-st>Seña</span><span class="ui-win__age">00:41</span></li>
+                    <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="3">SH</span><span class="ui-win__who">Sofía H.</span><span class="ui-win__sub">VIP2 · 10 personas</span><span class="ui-win__st" data-st>Seña</span><span class="ui-win__age">00:44</span></li>
+                    <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="4">MH</span><span class="ui-win__who">Martín H.</span><span class="ui-win__sub">P5 · 10 personas</span><span class="ui-win__st" data-st>Seña</span><span class="ui-win__age">00:52</span></li>
+                    <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="2">LH</span><span class="ui-win__who">Lucía H.</span><span class="ui-win__sub">VIP4 · 12 personas</span><span class="ui-win__st is-done" data-st>Adentro</span><span class="ui-win__age">00:20</span></li>
+                    <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="5">JI</span><span class="ui-win__who">Joaquín I.</span><span class="ui-win__sub">P1 · 6 personas</span><span class="ui-win__st is-done" data-st>Adentro</span><span class="ui-win__age">00:12</span></li>
+                    <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="3">CI</span><span class="ui-win__who">Camila I.</span><span class="ui-win__sub">P6 · 10 personas</span><span class="ui-win__st is-done" data-st>Adentro</span><span class="ui-win__age">00:05</span></li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="planes" style="--hm: 2" aria-labelledby="planes-h">
+    <div class="wrap">
+      <div class="grid">
+        <div class="span-4 stack-6">
+          <h2 id="planes-h">Planes para boliches</h2>
+          <p>Los dos incluyen el plano de mesas, la seña con Mercado Pago, Mesa Abierta y la puerta con QR.</p>
+          <div class="stats" data-moment="counter-rolls">
+            <div class="stat"><p class="t-stat">10 min</p><p class="t-small muted">de mesa retenida mientras el cliente paga</p></div>
+            <div class="stat"><p class="t-stat">3 pisos</p><p class="t-small muted">en el plano de cada noche</p></div>
+            <div class="stat"><p class="t-stat">1 QR</p><p class="t-small muted">por invitado, con Mesa Abierta</p></div>
+          </div>
+          <p>En una mesa de $ 150.000, el Básico retiene $ 6.000 y el Premium $ 3.000.</p>
+        </div>
+        <article class="card card--plan span-4 start-5 m-nolift">
+          <h3>Plan Básico</h3>
+          <div class="price"><span class="t-stat" data-fee="BASIC">$0</span><span class="t-small muted">por mes</span></div>
+          <p><span data-commission="BASIC">4</span>% de comisión por venta</p>
+          <a class="btn btn--secondary" href="login.html?tab=register-owner&amp;plan=BASIC">Empezar gratis</a>
+          <ul class="checks">
+            <li>Noches y plano de mesas</li>
+            <li>Kluby Points propios del boliche</li>
+            <li>Carta de botellas y chat de mesa</li>
+            <li>Equipo de puerta y RRPP</li>
+            <li>Facturación mensual</li>
+          </ul>
+        </article>
+        <article class="card card--plan is-featured span-4 start-9 m-nolift">
+          <h3>Plan Premium</h3>
+          <div class="price"><span class="t-stat" data-fee="PREMIUM">$29.900</span><span class="t-small muted">por mes</span></div>
+          <p><span data-commission="PREMIUM">2</span>% de comisión por venta</p>
+          <a class="btn btn--secondary" href="login.html?tab=register-owner&amp;plan=PREMIUM">Elegir Premium</a>
+          <ul class="checks">
+            <li>Todo lo del plan Básico</li>
+            <li>Estadísticas de ventas y ocupación</li>
+            <li>Comparativa entre noches</li>
+            <li>Ranking de mesas y clientes</li>
+            <li>Soporte prioritario</li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="app" aria-labelledby="app-h">
+    <div class="wrap">
+      <div class="grid">
+        <div class="span-5 stack-6">
+          <h2 id="app-h">La app de Kluby para Android</h2>
+          <p class="t-lead">La misma app, con avisos de tu mesa en el celular. Se instala en tres pasos.</p>
+          <ol class="stack-3">
+            <li>1. Tocá Descargar la app desde tu Android.</li>
+            <li>2. Abrí el archivo. Si Android lo pide, permití esta fuente.</li>
+            <li>3. Entrá con tu cuenta de Kluby.</li>
+          </ol>
+          <div class="stack-3">
+            <div class="btn-row"><a class="btn btn--secondary" id="apk-link" href="/downloads/kluby.apk" download>Descargar la app</a></div>
+            <p class="t-small" id="apk-status" role="status"></p>
+          </div>
+        </div>
+        <div class="frame frame--split span-6 start-7">
+          <div class="stage stage--fade-b">
+            <div class="at-rise" style="--ay: 56px; --ay-sm: 32px">
+              <div class="device ui" role="img" aria-label="La pantalla de inicio de Kluby en un celular Android, con la próxima reserva">
+                <div class="device__screen">
+                  <div class="device__status"><span>21:05</span><span>Kluby</span></div>
+                  <p class="device__title">Hola, Martina</p>
+                  <div class="device__list">
+                    <div class="device__item"><b>Sábado Kora · Mesa P3</b><span>Sáb 19 dic, 00:30 · 5 de 8 pagaron</span></div>
+                    <div class="device__item"><b>Kora Fridays: Techno Underground</b><span>Vie 25 dic, 00:00 · Quedan 6 mesas</span></div>
+                    <div class="device__item"><b>Kluby Points en Kora Club</b><span>640 puntos para tu próxima reserva</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="at-over" style="--bx: 32px; --by: 32px">
+              <div class="ui ui-panel ui-qr"><div id="apk-qr"></div><p>Escaneá con tu Android para descargar</p></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="preguntas" aria-labelledby="preguntas-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <div class="span-5 stack-4">
+          <h2 id="preguntas-h">Preguntas frecuentes</h2>
+          <p>Lo que más nos preguntan antes de reservar.</p>
+          <a class="link" href="cancelacion.html">Leer la política de cancelación</a>
+        </div>
+        <div class="faq span-6 start-7">
+          <div class="faq__item"><h3>¿Cuánto tiempo queda retenida la mesa?</h3><p>Diez minutos. Si no terminás el pago, la mesa se libera sola y no se cobra nada.</p></div>
+          <div class="faq__item"><h3>¿Puedo cancelar una reserva?</h3><p>Sí, desde Mis Mesas, hasta que empieza el evento. El reintegro depende de la anticipación.</p></div>
+          <div class="faq__item"><h3>¿Qué pasa si no voy?</h3><p>Al cierre del evento la reserva queda como ausente y la seña no se devuelve.</p></div>
+          <div class="faq__item"><h3>¿Qué pasa con mis Kluby Points si cancelo?</h3><p>Vuelven a tu saldo en la misma proporción que el reintegro.</p></div>
+          <div class="faq__item"><h3>¿Y si el boliche cancela?</h3><p>Te devolvemos el 100%. Con Mesa Abierta, cada invitado recibe su parte.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer closing" id="contact" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--word">
+      <div class="section-head--split">
+        <div><h2 id="close-h">Tu mesa para este fin de semana</h2><p class="t-lead">Mesa retenida 10 minutos mientras pagás la seña.</p></div>
+        <a class="btn btn--primary" href="app.html#/reservar">Reservar mi mesa<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+      </div>
+      <p class="close__word" aria-hidden="true">Kluby</p>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-4 stack-4">
+          <a class="footer__brand" href="#top"><img src="brand/logo.png" alt="Kluby" width="202" height="141"></a>
+          <p class="footer__lede">Reservas de mesas VIP para boliches.</p>
+        </div>
+        <div class="span-2 footer__col"><h3>Boliches</h3><ul><li><a href="explorar.html">Ver los boliches</a></li><li><a href="#mapa">Mapa de mesas</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Funciones</h3><ul><li><a href="#funciones">Mesa Abierta</a></li><li><a href="#panel">Panel de reservas</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Planes</h3><ul><li><a href="#planes">Básico y Premium</a></li><li><a href="login.html">Ingresar</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>App</h3><ul><li><a href="#app">App Android</a></li><li><a href="#preguntas">Preguntas</a></li></ul></div>
+      </div>
+      <div class="footer__legal">
+        <span>&copy; <span data-year>2026</span> Kluby &nbsp; <a href="cancelacion.html">Política de cancelación</a></span>
+        <div class="socials"></div>
+        <span>Mercado Pago es marca de su titular.</span>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script type="module" src="assets/system.js"></script>
+<script type="module" src="assets/motion/motion.js"></script>
+<script type="module" src="assets/layout/layout.js"></script>
+<script type="module">
+  import { api, getUser, roleHome } from "./js/kluby-api.js";
+  import { formatARS, renderQR } from "./js/kluby-ui.js";
+
+  // Sesión: "Ingresar" pasa a "Hola, <nombre>" con el link a su panel.
+  const user = getUser();
+  const sessionLink = document.querySelector("[data-session-link]");
+  if (user && sessionLink) {
+    sessionLink.textContent = `Hola, ${user.fullName.split(" ")[0]}`;
+    sessionLink.href = roleHome(user.role);
+  }
+  document.querySelectorAll("[data-year]").forEach((el) => (el.textContent = String(new Date().getFullYear())));
+
+  // QR del ticket del hero y QR de descarga de la APK.
+  renderQR(document.getElementById("hero-qr"), new URL("app.html#/reservar", location.href).href, 150);
+  const apkUrl = new URL("/downloads/kluby.apk", location.href).href;
+  renderQR(document.getElementById("apk-qr"), apkUrl, 140);
+  fetch("/downloads/kluby.apk", { method: "HEAD" })
+    .then((r) => {
+      if (!r.ok) document.getElementById("apk-status").textContent = "La app para Android sale con la próxima versión. Mientras tanto, usá la web desde el celular.";
+    })
+    .catch(() => {});
+
+  // Planes: comisión y cuota desde la API.
+  api.get("/api/plans", { auth: false }).then(({ plans }) => {
+    for (const plan of plans) {
+      document.querySelectorAll(`[data-commission="${plan.id}"]`).forEach((el) => (el.textContent = plan.commissionPercent));
+      if (plan.monthlyFeeArs !== undefined) {
+        document.querySelectorAll(`[data-fee="${plan.id}"]`).forEach((el) => (el.textContent = formatARS(plan.monthlyFeeArs).replace("$ ", "$")));
+      }
+    }
+  }).catch(() => {});
+</script>
+</body>
 </html>

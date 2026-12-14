@@ -11,3 +11,7 @@ dist
 
 apps/api/src/generated
 .cursor/
+
+# taste-skill: estado del chequeo y capturas
+.taste-skill/
+apps/api/public/shots/
