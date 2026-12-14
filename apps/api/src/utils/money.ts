@@ -30,4 +30,7 @@ export function hostPayable(r: { mode: string; totalAmount: DecimalLike; deposit
 
 export const sumDecimals = (values: DecimalLike[]) => values.reduce<Prisma.Decimal>((acc, v) => acc.add(v), dec(0));
 
+/** Monto para textos al usuario: "$ 15.000" (es-AR, centavos solo si hay). */
+export const formatArs = (value: DecimalLike) => `$ ${dec(value).toNumber().toLocaleString("es-AR", { maximumFractionDigits: 2 })}`;
+
 export const toNumber = (value: DecimalLike | null | undefined) => (value == null ? 0 : dec(value).toNumber());

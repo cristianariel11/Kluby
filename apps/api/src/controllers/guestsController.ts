@@ -5,7 +5,7 @@ import { peerUserSelect } from "../lib/serializers.js";
 import { authUser } from "../middlewares/auth.js";
 import { notify } from "../services/notificationService.js";
 import { apiBaseUrl, startPayment } from "../services/paymentService.js";
-import { dec, shareOf } from "../utils/money.js";
+import { dec, formatArs, shareOf } from "../utils/money.js";
 import { eventStartsAt } from "../utils/time.js";
 import { applySchema, guestPaySchema, respondSchema } from "../utils/validators.js";
 
@@ -85,7 +85,7 @@ export async function respondToGuest(req: Request, res: Response) {
     title: decision === "ACCEPT" ? "¡Te aceptaron en la mesa!" : "Postulación rechazada",
     message:
       decision === "ACCEPT"
-        ? `Pagá tu parte ($${updated.shareAmount.toNumber()}) para asegurar tu lugar en ${guest.reservation.event.name}.`
+        ? `Pagá tu parte (${formatArs(updated.shareAmount)}) para asegurar tu lugar en ${guest.reservation.event.name}.`
         : `El anfitrión no aceptó tu postulación para ${guest.reservation.event.name}.`,
     linkUrl: `/reservas/${guest.reservationId}`,
   });

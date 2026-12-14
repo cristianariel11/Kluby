@@ -1110,8 +1110,9 @@ input[type="range"] {
 }
 
 .map-table.is-mine {
-  background: rgba(232, 184, 92, 0.25);
-  border-color: var(--gold);
+  background: rgba(139, 92, 246, 0.35);
+  border-color: var(--violet-2);
+  box-shadow: 0 0 12px var(--violet-glow);
 }
 
 .map-table.is-selected {
@@ -1148,6 +1149,11 @@ input[type="range"] {
 .legend-dot.taken {
   border-color: var(--red);
   background: rgba(239, 68, 68, 0.3);
+}
+
+.legend-dot.mine {
+  border-color: var(--violet-2);
+  background: rgba(139, 92, 246, 0.45);
 }
 
 .legend-dot.selected {
@@ -2531,15 +2537,26 @@ html.is-guarding body {
   margin-right: 6px;
 }
 
+.grid.floor-list {
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+}
+
+.floor-card .input {
+  width: 100%;
+  min-width: 0;
+  padding-left: 10px;
+  padding-right: 10px;
+}
+
 .floor-card {
   display: grid;
-  grid-template-columns: 64px 1fr;
+  grid-template-columns: 40px minmax(0, 1fr);
   gap: 12px;
   align-items: center;
 }
 
 .floor-thumb {
-  width: 64px;
+  width: 40px;
   aspect-ratio: 4 / 3;
   border-radius: var(--radius-sm);
   background: var(--bg-2) center / cover no-repeat;

@@ -316,7 +316,7 @@ async function renderLive(root) {
       const data = await api.get(`/api/events/${eventId}/reservations`);
       rows = data.reservations;
       draw();
-      $("[data-updated]", root).textContent = `Actualizado ${new Date().toLocaleTimeString("es-AR")}`;
+      $("[data-updated]", root).textContent = `Actualizado ${new Date().toLocaleTimeString("es-AR", { hourCycle: "h23" })}`;
     } catch (error) {
       $("[data-list]", root).innerHTML = emptyState("No pudimos cargar las reservas", error.message);
     }
@@ -835,6 +835,7 @@ async function renderEvents(root) {
         openDetail(null);
       },
       onSubChange: (s) => (ev.sub = s),
+      onMapChanged: loadEvents,
     });
   };
 
@@ -861,7 +862,7 @@ async function renderEvents(root) {
   openDetail(initial, "data");
 }
 
-function renderEventDetail(box, event, { sub, onSaved, onDeleted, onSubChange }) {
+function renderEventDetail(box, event, { sub, onSaved, onDeleted, onSubChange, onMapChanged }) {
   const isNew = !event;
   box.innerHTML = `
     <div class="card" style="margin-bottom:14px">
@@ -886,7 +887,7 @@ function renderEventDetail(box, event, { sub, onSaved, onDeleted, onSubChange })
     const body = freshBox($("[data-sub-body]", box));
     body.innerHTML = skeleton(1);
     try {
-      if (s === "map") await renderFloorsAndDesigner(body, event);
+      if (s === "map") await renderFloorsAndDesigner(body, event, onMapChanged);
       else if (s === "menu") await renderMenu(body, event);
       else renderEventForm(body, event, { onSaved, onDeleted });
     } catch (error) {
@@ -900,7 +901,7 @@ function renderEventDetail(box, event, { sub, onSaved, onDeleted, onSubChange })
   sub = isNew ? "data" : sub;
   $$("[data-sub]", box).forEach((b) => b.classList.toggle("is-active", b.dataset.sub === sub));
   const body = $("[data-sub-body]", box);
-  if (sub === "map") renderFloorsAndDesigner(body, event).catch((error) => (body.innerHTML = emptyState("No pudimos cargar el mapa", error.message)));
+  if (sub === "map") renderFloorsAndDesigner(body, event, onMapChanged).catch((error) => (body.innerHTML = emptyState("No pudimos cargar el mapa", error.message)));
   else if (sub === "menu") renderMenu(body, event).catch((error) => (body.innerHTML = emptyState("No pudimos cargar la carta", error.message)));
   else renderEventForm(body, event, { onSaved, onDeleted });
 }
@@ -1014,7 +1015,7 @@ function renderEventForm(box, event, { onSaved, onDeleted }) {
 }
 
 // ── Pisos + diseñador 2D (drag & drop con mouse y touch) ──
-async function renderFloorsAndDesigner(box, event) {
+async function renderFloorsAndDesigner(box, event, onMapChanged) {
   const [floorsRes, tablesRes] = await Promise.all([api.get(`/api/events/${event.id}/floors`), api.get(`/api/events/${event.id}/tables`)]);
   let keySeq = 0;
   const toLocal = (t) => ({
@@ -1054,7 +1055,7 @@ async function renderFloorsAndDesigner(box, event) {
   box.innerHTML = `
     <section class="card" style="margin-bottom:14px">
       <div class="row-between" style="flex-wrap:wrap;gap:8px"><h3 style="margin:0">Pisos <span class="muted small">(${d.floors.length}/${MAX_FLOORS})</span></h3><div class="row" style="gap:6px"><button class="btn btn-ghost btn-sm" data-copy-layout>Copiar mapa de otro evento</button><button class="btn btn-primary btn-sm" data-add-floor>＋ Agregar piso</button></div></div>
-      <div class="grid grid-3" style="margin-top:12px" data-floors></div>
+      <div class="grid floor-list" style="margin-top:12px" data-floors></div>
     </section>
     <div class="designer-layout designer">
       <section class="card">
@@ -1464,6 +1465,7 @@ async function renderFloorsAndDesigner(box, event) {
     d.selectedZone = null;
     d.dirty = false;
     renderAll();
+    await onMapChanged?.();
   };
 
   const save = async (btn) => {

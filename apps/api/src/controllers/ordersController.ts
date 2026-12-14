@@ -4,7 +4,7 @@ import { prisma } from "../lib/prisma.js";
 import { authUser, getClubAccess } from "../middlewares/auth.js";
 import { notify } from "../services/notificationService.js";
 import { apiBaseUrl, executeProviderRefunds, planRefund, recordRefunds, startPayment } from "../services/paymentService.js";
-import { dec, round2 } from "../utils/money.js";
+import { dec, formatArs, round2 } from "../utils/money.js";
 import { orderCreateSchema, orderPaySchema, orderStatusSchema } from "../utils/validators.js";
 
 /** Rol del usuario respecto de la mesa: anfitrión, invitado confirmado o personal del boliche. */
@@ -143,7 +143,7 @@ export async function updateOrderStatus(req: Request, res: Response) {
     await notify({
       userId: reservation.userId,
       title: "Pedido cancelado",
-      message: `La barra canceló un pedido de tu mesa. Se reintegra $${order.total.toNumber()}.`,
+      message: `La barra canceló un pedido de tu mesa. Se reintegra ${formatArs(order.total)}.`,
       linkUrl: `/reservas/${id}/pedidos`,
     });
   }

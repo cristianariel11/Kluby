@@ -8,7 +8,7 @@ import { earnForReservation, getBalance, quoteRedemption, restoreRedeemedPoints 
 import { notify, notifyMany } from "../services/notificationService.js";
 import { apiBaseUrl, executeProviderRefunds, planRefund, recordRefunds, startPayment } from "../services/paymentService.js";
 import { generateCode } from "../utils/crypto.js";
-import { dec, hostPayable, percentOf, round2, shareOf, sumDecimals } from "../utils/money.js";
+import { dec, formatArs, hostPayable, percentOf, round2, shareOf, sumDecimals } from "../utils/money.js";
 import { quoteRefund } from "../utils/refundPolicy.js";
 import { arMidnight, eventEndsAt, eventStartsAt, minutesFromNow } from "../utils/time.js";
 import { checkinSchema, confirmSchema, holdSchema, holdUpdateSchema, openTablesQuery } from "../utils/validators.js";
@@ -322,9 +322,10 @@ export async function myReservations(req: Request, res: Response) {
   ]);
   const now = new Date();
   const all = [...hosted, ...joined].map((r) => presentReservation(r, user.id, false));
+  const isUpcoming = (r: (typeof all)[number]) => r.endsAt > now && r.status !== "CANCELLED" && r.status !== "EXPIRED";
   res.json({
-    upcoming: all.filter((r) => r.endsAt > now).sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime()),
-    past: all.filter((r) => r.endsAt <= now),
+    upcoming: all.filter(isUpcoming).sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime()),
+    past: all.filter((r) => !isUpcoming(r)),
     hosted: hosted.map((r) => r.id),
     joined: joined.map((r) => r.id),
   });
@@ -447,8 +448,8 @@ export async function cancelReservation(req: Request, res: Response) {
       userId: reservation.userId,
       title: "Reserva cancelada",
       message: byClub
-        ? `${reservation.club.name} canceló tu reserva para ${reservation.event.name}. Se reintegra el 100% ($${hostRefundAmount.toNumber()}).`
-        : `Cancelaste tu reserva para ${reservation.event.name}. Reintegro: ${quote.refundPercent}% ($${hostRefundAmount.toNumber()}).`,
+        ? `${reservation.club.name} canceló tu reserva para ${reservation.event.name}. Se reintegra el 100% (${formatArs(hostRefundAmount)}).`
+        : `Cancelaste tu reserva para ${reservation.event.name}. Reintegro: ${quote.refundPercent}% (${formatArs(hostRefundAmount)}).`,
       linkUrl: `/reservas/${id}`,
     },
     ...reservation.guests

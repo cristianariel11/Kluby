@@ -53,7 +53,7 @@ async function loadTables() {
     const { reservations } = await api.get(`/api/events/${state.event.id}/reservations`);
     state.rows = reservations;
     renderTables();
-    $("#list-updated").textContent = `Actualizado ${new Date().toLocaleTimeString("es-AR")}`;
+    $("#list-updated").textContent = `Actualizado ${new Date().toLocaleTimeString("es-AR", { hourCycle: "h23" })}`;
   } catch (error) {
     $("#tables-list").innerHTML = emptyState("No pudimos cargar las mesas", error.message);
   }

@@ -478,6 +478,7 @@ async function stepMap(body) {
           <span><i class="legend-dot available"></i>Libre</span>
           <span><i class="legend-dot taken"></i>Ocupada / en pago</span>
           <span><i class="legend-dot selected"></i>Seleccionada</span>
+          <span><i class="legend-dot mine"></i>Tu mesa</span>
           <span class="muted tiny" data-updated></span>
         </div>
       </div>
@@ -537,7 +538,7 @@ async function stepMap(body) {
         .map((t) => {
           const selected = wizard.table?.id === t.id;
           const cls = selected ? "is-selected" : t.status === "AVAILABLE" ? "is-available" : t.isMine ? "is-mine" : "is-taken";
-          return `<button class="map-table ${cls}" style="left:${t.posX}%;top:${t.posY}%" data-table="${t.id}" ${t.status !== "AVAILABLE" && !t.isMine ? 'aria-disabled="true"' : ""} aria-label="Mesa ${escapeHtml(t.label)}, ${t.status === "AVAILABLE" ? "libre" : "ocupada"}">${escapeHtml(t.label)}<small>${t.capacity}p</small></button>`;
+          return `<button class="map-table ${cls}" style="left:${t.posX}%;top:${t.posY}%" data-table="${t.id}" ${t.status !== "AVAILABLE" && !t.isMine ? 'aria-disabled="true"' : ""} aria-label="Mesa ${escapeHtml(t.label)}, ${t.status === "AVAILABLE" ? "libre" : t.isMine ? "tu mesa" : "ocupada"}">${escapeHtml(t.label)}<small>${t.capacity}p</small></button>`;
         })
         .join(""),
     );
